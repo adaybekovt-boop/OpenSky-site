@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { drawn } from "@/draw/store";
 import { asset } from "@/lib/asset";
-import { isNight, srgb } from "@/lib/sky";
+import { air, isNight, tint } from "@/lib/sky";
 import { world } from "@/lib/world";
 import { brain } from "./brain";
 import { Painter, SIDE, type Look } from "./paint";
@@ -45,7 +45,7 @@ export default function Creature() {
       if (!paint || !on) return;
       pace();
       const { hour } = world.get();
-      if (look.hour !== hour) look = { hour, sky: srgb(hour).map(linear) as Look["sky"], night: isNight(hour) };
+      if (look.hour !== hour) look = { hour, sky: tint(hour).map(linear) as Look["sky"], night: isNight(hour) };
       const dpr = devicePixelRatio;
       // Room for the size it is flying to, so the canvas is not made anew on the way.
       const most = Math.max(b.size, b.aim);
@@ -85,8 +85,10 @@ export default function Creature() {
       const out = document.createElement("canvas");
       out.width = out.height = 460;
       const c = out.getContext("2d")!;
-      c.fillStyle = `rgb(${srgb(world.get().hour).map((v) => Math.round(v * 255)).join()})`;
+      c.fillStyle = air(world.get().hour);
       c.fillRect(0, 0, 460, 460);
+      const back = document.createElement("canvas");
+      if (stage.view?.(back)) { const q = Math.min(back.width, back.height) * 0.62; c.drawImage(back, 0, back.height * 0.2, q, q, 0, 0, 460, 460); }
       if (paint) {
         draw();
         const px = Math.min(side, Math.ceil(SIDE * brain.size * sharp) + 1);

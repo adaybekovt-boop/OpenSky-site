@@ -6,6 +6,7 @@ import { site } from "@/build/builder";
 import { useT } from "@/lib/lang";
 import { useStore } from "@/lib/store";
 import { world } from "@/lib/world";
+import { Wallpaper } from "@/land/Wallpaper";
 import { Shout } from "@/type/Shout";
 import { Cap, Plush, Toy } from "./Sticker";
 
@@ -52,6 +53,7 @@ export function Get() {
         </li>
       </ol>
       <footer>
+        <Wallpaper where="end" />
         <Cap tilt={-1}>{t.get.again}</Cap>
         <Cap tilt={1}>{live ? t.zip.cap : t.zip.mark}</Cap>
         <Mute />

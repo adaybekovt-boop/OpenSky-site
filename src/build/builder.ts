@@ -195,9 +195,10 @@ export const busy = () => working;
 
 const idle = () => new Promise<void>((done) => { const f = () => { if (!working && !queue.length) done(); else setTimeout(f, 40); }; f(); });
 
-/** Paints the ground: drags a rectangle from one corner of the window to the other. */
+/** Lays the wallpaper: drags a rectangle from one corner of the window to the other. */
 async function flood() {
   const el = document.querySelector<HTMLElement>(".flood")!;
+  const land = document.querySelector<HTMLElement>(".land-top");
   let k = 0;
   const e = (v: number) => v * v * (3 - 2 * v);
   const tip = () => ({ x: 10 + (innerWidth - 20) * e(k), y: 10 + (innerHeight - 20) * e(k) });
@@ -205,12 +206,16 @@ async function flood() {
   brain.tap();
   brain.trace(tip, hand());
   el.style.opacity = "1";
+  site.set({ phase: "building" });
+  if (land) Object.assign(land.style, { visibility: "visible", clipPath: "inset(10px 100% 100% 10px)" });
   await run(460, (v) => {
     k = v;
     const p = tip();
     el.style.clipPath = `inset(10px ${innerWidth - p.x}px ${innerHeight - p.y}px 10px)`;
+    if (land) land.style.clipPath = `inset(10px ${innerWidth - p.x}px ${Math.max(0, land.offsetHeight - p.y)}px 10px)`;
     marquee(10, 10, p.x, p.y);
   });
+  if (land) land.style.visibility = land.style.clipPath = "";
   unmarquee();
   delete root().dataset.blank;
   el.style.opacity = "0";

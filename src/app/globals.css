@@ -1,7 +1,7 @@
 :root {
-  --sky: oklch(0.8 0.125 236);
+  --page: #fff;
   --ink: oklch(0.15 0.012 280);
-  --paper: oklch(0.99 0.004 90);
+  --paper: #fff;
   --stop: oklch(0.62 0.235 27);
   --tap: oklch(0.61 0.205 256);
   --fg: var(--ink);
@@ -12,13 +12,13 @@
   --loud: 0.7;
   color-scheme: light;
 }
-:root[data-night="true"] { --fg: var(--paper); }
+:root[data-night="true"] { --page: #11142a; --fg: var(--paper); }
 
 *,
 *::before,
 *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html {
-  background: var(--sky);
+  background: var(--page);
   color: var(--fg);
   font-family: Flex, "Helvetica Neue", Arial, sans-serif;
   font-weight: 560;
@@ -47,7 +47,16 @@ button { cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: tran
 .stage-far { position: fixed; }
 .dimmer, .flash { position: fixed; inset: 0; z-index: 40; background: #000; pointer-events: none; }
 .flash { background: #fff; opacity: 0; }
-.flood { position: fixed; inset: 0; z-index: -1; background: var(--sky); opacity: 0; pointer-events: none; }
+.flood { position: fixed; inset: 0; z-index: -2; background: var(--page); opacity: 0; pointer-events: none; }
+/* the wallpaper. Flat colour until it is drawn, and for good where it cannot be. */
+.land { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --zen: #0a50cf; --hor: #86c8ff; --near: #6cb81d; --far: #3a8f16; background: var(--edge, none) 0 0 / 100% 100%, radial-gradient(70% 34% at 96% 100%, var(--near) 99%, transparent), radial-gradient(90% 34% at 8% 104%, var(--far) 99%, transparent), radial-gradient(120% 26% at 50% 104%, var(--near) 99%, transparent), linear-gradient(var(--zen), var(--hor) 68%); }
+:root[data-night="true"] .land { --zen: #070b2b; --hor: #26386f; --near: #1d3a14; --far: #142c10; }
+.land-top { --edge: linear-gradient(to top, var(--page) 16%, transparent 26%); }
+.land-full { position: fixed; }
+.land-end { --edge: linear-gradient(var(--page), transparent 16%); inset: 0 calc(-1 * var(--side)); }
+.land canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s linear; }
+.land canvas[data-up] { opacity: 1; }
+[data-blank] .land { visibility: hidden; }
 .marquee { position: fixed; z-index: 19; border: 2px solid var(--tap); opacity: 0; pointer-events: none; }
 .marquee i { position: absolute; width: 11px; height: 11px; background: #fff; border: 2px solid var(--tap); }
 .marquee i:nth-child(1) { left: -6px; top: -6px; }
@@ -114,7 +123,7 @@ button.toy:active .plush { scale: 1.08 0.86; }
 /* --- top --- */
 .bar { position: absolute; inset: 0 0 auto; z-index: 12; height: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 var(--side); pointer-events: none; }
 .bar > * { pointer-events: auto; }
-.name { font-weight: 850; font-stretch: 112%; font-size: 24px; line-height: 1; letter-spacing: -0.02em; text-decoration: none; color: var(--fg); }
+.name { font-weight: 850; font-stretch: 112%; font-size: 24px; line-height: 1; letter-spacing: -0.02em; text-decoration: none; color: #fff; }
 .bar .get { position: fixed; right: var(--side); top: 19px; }
 .get { display: inline-block; background: var(--ink); color: var(--paper); border-radius: 99em; box-shadow: var(--under), 0 0 0 3px var(--paper); padding: 12px 20px 13px; font-weight: 760; font-size: 18px; line-height: 1.1; text-decoration: none; white-space: nowrap; }
 .get:hover, .get-big:hover { background: var(--tap); }
@@ -133,7 +142,7 @@ button.toy:active .plush { scale: 1.08 0.86; }
 .zip:hover .pom { animation: swing 0.7s ease-in-out; }
 .zip:active { cursor: grabbing; }
 @keyframes swing { 20% { rotate: 17deg; } 45% { rotate: -13deg; } 70% { rotate: 7deg; } 88% { rotate: -3deg; } }
-.ghost { position: fixed; inset: 0; z-index: 13; overflow: clip; contain: strict; background: var(--sky); pointer-events: none; }
+.ghost { position: fixed; inset: 0; z-index: 13; overflow: clip; contain: strict; background: var(--page); pointer-events: none; }
 .ghost *, .ghost *::before { animation: none !important; transition: none !important; }
 .ghost .packet { display: none; }
 .seam { position: fixed; inset: 0; z-index: 14; width: 100%; height: 100%; pointer-events: none; display: none; }
@@ -206,7 +215,7 @@ section + section { margin-top: clamp(150px, 38vh, 420px); }
 .say-cap small { font-size: 0.34em; }
 .next { width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--fg); border: 4px solid; }
 .next svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.next:hover { background: var(--fg); color: var(--sky); border-color: var(--fg); }
+.next:hover { background: var(--fg); color: var(--page); border-color: var(--fg); }
 .next:active { scale: 0.9; }
 .perch-say { width: min(17vw, 28vh); left: 16%; top: 62%; }
 
@@ -300,8 +309,8 @@ section + section { margin-top: clamp(150px, 38vh, 420px); }
 .keys { height: 230px; display: flex; align-items: center; gap: 1%; }
 .keys .toy:first-child { width: 31%; }
 .keys .toy:last-child { width: 69%; }
-footer { margin-top: clamp(130px, 26vh, 280px); padding-bottom: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 34px; }
-footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; padding: 8px 0; }
+footer { position: relative; margin-top: clamp(60px, 12vh, 140px); min-height: max(560px, 96vh); padding-bottom: 34px; display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end; gap: 14px 18px; }
+footer a, .mute { font-weight: 640; background: var(--paper); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; border-radius: 12px; padding: 0.42em 0.8em 0.46em; line-height: 1.1; }
 
 /* --- a cursor you drew --- */
 .ink, .mine { position: fixed; left: 0; top: 0; pointer-events: none; }
@@ -335,6 +344,7 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
   .bar { top: 72px; height: 46px; }
   .pill { width: min(560px, 100% - 24px); }
   .zip { left: calc(75vw + 140px); }
+  .land-top { --edge: linear-gradient(to top, var(--page) 33%, transparent 42%); }
   .get-hero { display: block; width: fit-content; margin-top: 24px; font-size: 1.2rem; padding: 14px 26px 16px; }
 }
 /* Upright screens stack. Wide ones keep the sentence and its picture side by side, however small. */

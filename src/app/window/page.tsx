@@ -5,6 +5,8 @@ import { originOf, type Link } from "@/agent/outside";
 import { brain } from "@/creature/brain";
 import Creature from "@/creature/Creature";
 import { stage } from "@/creature/stage";
+import { mountLand } from "@/land/mount";
+import { Wallpaper } from "@/land/Wallpaper";
 import { setHour, world } from "@/lib/world";
 
 export default function Outside() {
@@ -13,6 +15,7 @@ export default function Outside() {
     Object.assign(window, { __up: true, __origin: origin });
     const link = (): Link | undefined => { try { return (opener as { __sky?: Link } | null)?.__sky; } catch { return undefined; } };
     const off = () => { const a = link()?.origin(); const b = origin(); return a ? [b.x - a.x, b.y - a.y] : [0, 0]; };
+    const land = mountLand();
     let id = 0;
     let last = 0;
     const tick = (t: number) => {
@@ -31,6 +34,7 @@ export default function Outside() {
       stage.ms = t - last;
       last = t;
       stage.draw?.(t);
+      stage.land?.(Math.min(0.25, stage.ms / 1000));
     };
     id = requestAnimationFrame(tick);
     const move = (e: PointerEvent) => { const [dx, dy] = off(); link()?.brain.pointer(e.clientX + dx, e.clientY + dy); };
@@ -39,7 +43,7 @@ export default function Outside() {
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerdown", down);
     addEventListener("pointerup", up);
-    return () => { cancelAnimationFrame(id); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up); };
+    return () => { land(); cancelAnimationFrame(id); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up); };
   }, []);
-  return <main className="stage stage-far"><Creature /></main>;
+  return <><Wallpaper where="full" /><main className="stage stage-far"><Creature /></main></>;
 }

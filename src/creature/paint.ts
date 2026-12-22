@@ -90,7 +90,7 @@ void main(){
 }`;
 
 /** The outline, blurred: it is the shadow, and it says how thick the body is. */
-function blurred(): Uint8Array {
+export function blurred(): Uint8Array {
   const S = 96;
   const a = new Float32Array(S * S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {

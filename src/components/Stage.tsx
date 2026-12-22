@@ -9,8 +9,8 @@ import { brain } from "@/creature/brain";
 import Creature from "@/creature/Creature";
 import { stage } from "@/creature/stage";
 import { lang, letters, t } from "@/lib/lang";
-import { css } from "@/lib/sky";
-import { loudness, setHour, useBrightness, world } from "@/lib/world";
+import { air } from "@/lib/sky";
+import { loudness, useBrightness, world } from "@/lib/world";
 import { tickHeads } from "@/type/engine";
 
 const CONTROL = "a,button,input,label,select,textarea";
@@ -19,21 +19,21 @@ export function Stage() {
   const brightness = useBrightness();
 
   useEffect(() => {
-    const now = () => { if (!world.get().place) setHour(new Date().getHours()); };
-    now();
     (window as unknown as { __up: boolean }).__up = true;
     const loud = () => document.documentElement.style.setProperty("--loud", String(loudness() / 100));
     loud();
     const off = world.subscribe(loud);
-    const clock = setInterval(now, 20_000);
     const loose = mountLoose();
+    let away = false;
+    let land: (() => void) | undefined;
+    void import("@/land/mount").then((m) => { if (!away) land = m.mountLand(); }).catch(() => {});
     watchOrigin();
     // The cursor is on the page or in the tab, never in both.
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     const face = icon?.href;
     const tab = () => {
       if (!icon || !face || site.get().phase !== "live") return;
-      icon.href = document.hidden ? face : `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${css(world.get().hour)}"/></svg>`)}`;
+      icon.href = document.hidden ? face : `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${air(world.get().hour)}"/></svg>`)}`;
       if (!document.hidden && !isOut()) brain.dropIn();
     };
     document.addEventListener("visibilitychange", tab);
@@ -54,7 +54,7 @@ export function Stage() {
     const yours = document.documentElement.lang === "ru" ? "ru" : "en";
     if (yours !== lang.get().now) { lang.set({ now: yours }); document.title = t().title; }
     void letters(yours).then(intro);
-    return () => { clearInterval(clock); off(); loose(); ready(); calm.removeEventListener("change", still); document.removeEventListener("visibilitychange", tab); };
+    return () => { away = true; off(); land?.(); loose(); ready(); calm.removeEventListener("change", still); document.removeEventListener("visibilitychange", tab); };
   }, []);
 
   useEffect(() => {
@@ -96,6 +96,7 @@ export function Stage() {
       if (!push && !sway) return;
       push += (-sway * 210 - push * 7) * dt;
       sway = Math.max(-34, Math.min(34, sway + push * dt));
+      stage.push = push;
       if (Math.abs(sway) < 0.04 && Math.abs(push) < 0.6) sway = push = 0;
       document.documentElement.style.setProperty("--sway", `${sway.toFixed(2)}deg`);
     };
@@ -114,6 +115,7 @@ export function Stage() {
       if (brain.ready && (perch === null || Math.abs(scrollY - was) > 2)) { was = scrollY; settle(); }
       brain.tick(dt);
       tickHeads(Math.min(dt, 0.05));
+      stage.land?.(dt);
       // Sitting still it only breathes, and half the frames are plenty for that.
       odd = !odd;
       const lively = brain.flying || brain.dragging || brain.mood === "busy" || brain.over || brain.time - brain.ptr.moved < 1.5;

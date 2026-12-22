@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { asset } from "@/lib/asset";
-import { css, isNight, SKY } from "@/lib/sky";
+import { air, NOON } from "@/lib/sky";
 import "./globals.css";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -16,10 +16,10 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website", images: [{ url: asset("/og.png"), width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#5cbdf8" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: air(NOON) };
 
-// The sky has to be right before the first paint, so this runs ahead of the page.
-const firstLight = `(function(){var s=${JSON.stringify(SKY.map((_, h) => css(h)))},n=${JSON.stringify(SKY.map((_, h) => isNight(h)))},h=new Date().getHours(),r=document.documentElement;r.style.setProperty("--sky",s[h]);r.dataset.night=n[h];try{var q=(location.search.match(/^\\?(ru|en)\\b/)||[])[1]||localStorage.getItem("lang")}catch(e){}q=q||(/^ru/i.test(navigator.language)?"ru":"en");if(q==="ru"){r.lang="ru";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href=${JSON.stringify(asset("/fonts/flex-cyrillic.woff2"))};document.head.appendChild(l)}r.classList.add("js");if(!/\\/window\\/?$/.test(location.pathname))r.dataset.blank="";setTimeout(function(){if(!window.__up){r.classList.remove("js");delete r.dataset.blank;r.lang="en"}},8000)})()`;
+// The language and the empty page have to be right before the first paint, so this runs ahead of it.
+const firstLight = `(function(){var r=document.documentElement;try{var q=(location.search.match(/^\\?(ru|en)\\b/)||[])[1]||localStorage.getItem("lang")}catch(e){}q=q||(/^ru/i.test(navigator.language)?"ru":"en");if(q==="ru"){r.lang="ru";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href=${JSON.stringify(asset("/fonts/flex-cyrillic.woff2"))};document.head.appendChild(l)}r.classList.add("js");if(!/\\/window\\/?$/.test(location.pathname))r.dataset.blank="";setTimeout(function(){if(!window.__up){r.classList.remove("js");delete r.dataset.blank;r.lang="en"}},8000)})()`;
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

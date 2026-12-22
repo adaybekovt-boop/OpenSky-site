@@ -3,6 +3,7 @@
 // of the new one, and a wedge is cut out of it with its point at the slider.
 import { flushSync } from "react-dom";
 import { brain } from "@/creature/brain";
+import { stage } from "@/creature/stage";
 import { keep, lang, letters, type Lang } from "@/lib/lang";
 import { tooth } from "@/lib/sound";
 
@@ -46,6 +47,8 @@ function copy(): HTMLElement {
       for (const a of ["id", "data-build", "data-queued", "data-tab", "data-perch", "data-toy", "data-loose-id"]) x.removeAttribute(a);
       if (x instanceof HTMLImageElement) { x.loading = "eager"; x.decoding = "sync"; }
     }
+    const pics = el.querySelectorAll("canvas");
+    c.querySelectorAll("canvas").forEach((x, i) => { if (pics[i].dataset.up === undefined || !stage.view?.(x)) x.remove(); });
     layer.append(c);
   }
   return layer;

@@ -39,6 +39,7 @@ The download link is in `src/data/links.ts`. The size, version and system requir
 | `src/build` | how the cursor puts the page together, and stickers you can drag |
 | `src/draw`, `src/plush` | drawing your own cursor and stuffing it |
 | `src/creature` | the cursor: where it is (`brain.ts`) and how it is painted (`paint.ts`) |
+| `src/land` | the wallpaper: hills, grass and clouds, drawn live |
 | `src/type` | headlines that make room for the animal |
 | `src/data/copy.en.ts`, `src/data/copy.ru.ts` | every word on the page |
 | `src/data/say.en.ts` | what each command does on a Mac, in English. Russian uses the app's own names |
