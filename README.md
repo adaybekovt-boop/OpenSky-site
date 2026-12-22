@@ -28,7 +28,7 @@ npm test          # checks the browser matcher against the phrases in the app's 
 
 New plush toys: add a shape to `scripts/plush/toys.js`, then `node scripts/plush/render.mjs name` (needs Playwright and ffmpeg).
 
-The download link is in `src/data/links.ts`. The size, version and system requirements are in `src/components/Get.tsx`.
+The download link is in `src/data/links.ts`. The size, version and system requirements are in `src/data/copy.en.ts` and `copy.ru.ts`, under `beta`.
 
 ## Where things are
 
@@ -40,7 +40,8 @@ The download link is in `src/data/links.ts`. The size, version and system requir
 | `src/draw`, `src/plush` | drawing your own cursor and stuffing it |
 | `src/creature` | the cursor: where it is (`brain.ts`) and how it is painted (`paint.ts`) |
 | `src/type` | headlines that make room for the animal |
-| `src/data/say.en.ts` | what each command does on a Mac, in English |
+| `src/data/copy.en.ts`, `src/data/copy.ru.ts` | every word on the page |
+| `src/data/say.en.ts` | what each command does on a Mac, in English. Russian uses the app's own names |
 | `DESIGN.md`, `PRODUCT.md` | decisions behind the design |
 
 Roboto Flex is under the SIL Open Font License, see `public/fonts/LICENSE.txt`.

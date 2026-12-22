@@ -8,6 +8,7 @@ import { mountLoose } from "@/build/loose";
 import { brain } from "@/creature/brain";
 import Creature from "@/creature/Creature";
 import { stage } from "@/creature/stage";
+import { lang, letters, t } from "@/lib/lang";
 import { css } from "@/lib/sky";
 import { loudness, setHour, useBrightness, world } from "@/lib/world";
 import { tickHeads } from "@/type/engine";
@@ -24,7 +25,7 @@ export function Stage() {
     const loud = () => document.documentElement.style.setProperty("--loud", String(loudness() / 100));
     loud();
     const off = world.subscribe(loud);
-    const t = setInterval(now, 20_000);
+    const clock = setInterval(now, 20_000);
     const loose = mountLoose();
     watchOrigin();
     // The cursor is on the page or in the tab, never in both.
@@ -49,8 +50,11 @@ export function Stage() {
     const still = () => { brain.reduced = calm.matches; };
     still();
     calm.addEventListener("change", still);
-    void intro();
-    return () => { clearInterval(t); off(); loose(); ready(); calm.removeEventListener("change", still); document.removeEventListener("visibilitychange", tab); };
+    // The document already knows which language you read; the page is still white, so nobody sees it turn.
+    const yours = document.documentElement.lang === "ru" ? "ru" : "en";
+    if (yours !== lang.get().now) { lang.set({ now: yours }); document.title = t().title; }
+    void letters(yours).then(intro);
+    return () => { clearInterval(clock); off(); loose(); ready(); calm.removeEventListener("change", still); document.removeEventListener("visibilitychange", tab); };
   }, []);
 
   useEffect(() => {
@@ -148,7 +152,7 @@ export function Stage() {
       if (t && free(e.target) && brain.hit(t.clientX, t.clientY)) e.preventDefault();
     };
     // Scrolling is an answer too: it means carry on.
-    const wheel = () => { const a = agent.get(); if (a.phase === "asking" && a.yes === "Go on") reply(true); };
+    const wheel = () => { const a = agent.get(); if (a.phase === "asking" && a.yes === t().goOn) reply(true); };
     let esc = 0;
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;

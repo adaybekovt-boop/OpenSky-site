@@ -86,5 +86,6 @@
     { color: orange, path: "M78 32Q94 32 95 39Q92 46 79 44Q74 38 78 32Z", round: 6, puff: 7, len: 0.6 },
     { color: "#f0a800", path: "M26 62Q40 58 56 64Q54 80 38 79Q26 76 26 62Z", round: 8, puff: 5 },
     { color: ink, path: circle(68, 27, 4), round: 4, puff: 3, len: 0.25 } ] };
+  T.pom = { seed: 50, strands: 60000, fur: 9, width: 0.3, layers: [{ color: pink, path: circle(50, 50, 33), round: 33, puff: 30 }] };
   window.TOYS = T;
 })();

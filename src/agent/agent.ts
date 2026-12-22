@@ -2,12 +2,11 @@
 // Takes a sentence, finds the command in the app's own phrasebook, and does to this page what the app does to a Mac.
 // What a web page cannot do is a dry run, and says so.
 import { brain } from "@/creature/brain";
-import { SAY } from "@/data/say.en";
 import { Library, type Match } from "@/grammar/library";
 import { evaluate, formatNumber } from "@/grammar/math";
-import { formatDuration } from "@/grammar/slots";
 import type { Binding } from "@/grammar/pattern";
 import { asset } from "@/lib/asset";
+import { cyrillic, duration, lang, other, relayout, t } from "@/lib/lang";
 import { scrollTo } from "@/lib/scroll";
 import { play } from "@/lib/sound";
 import { createStore } from "@/lib/store";
@@ -20,8 +19,10 @@ import { dragSlider } from "./hand";
 import { showHud } from "./hud";
 import { openWindow } from "./outside";
 import { photo } from "./photo";
+import { runRace } from "./race";
 import { die, react } from "./toys";
 import { tabCommands } from "./tabs";
+import { zip } from "./zip";
 
 export type Status = "Done" | "Not verified" | "Draft ready" | "Partly done" | "Dry run" | "Stopped" | "Cancelled" | "Not in the phrasebook" | "Failed";
 export type Outcome = { status: Status; line: string; undo?: () => void };
@@ -60,7 +61,7 @@ let count = 0;
 let timer = 0;
 
 /** Shows what is about to happen and waits. No, Esc and silence all mean no. */
-function ask(question: string, signal: AbortSignal, yes = "Yes", no = "No"): Promise<boolean> {
+function ask(question: string, signal: AbortSignal, yes = t().yes, no = t().no): Promise<boolean> {
   agent.set({ phase: "asking", ask: question, yes, no });
   void play("question");
   return new Promise((done) => {
@@ -83,7 +84,7 @@ export function stop() {
   const { phase } = agent.get();
   if (phase === "running" && halt()) {
     brain.frozenUntil = performance.now() + 300;
-    void ask("Stopped. The site is half built.", run.signal, "Go on", "").then(resume);
+    void ask(t().half, run.signal, t().goOn, "").then(resume);
     return true;
   }
   if (phase !== "running" && phase !== "asking") return false;
@@ -102,15 +103,25 @@ export function undo(e?: Entry) {
   return true;
 }
 
-const BUILD = "Build a site for yourself";
-const WINDOW = /^(open |make )?(a |another |a new |new )?window$/i;
-const BUILDS = /^build( me)? (a|the|this|your) (web ?)?site( for yourself| again)?$/i;
+// What only this page can do, in both languages. The phrasebook has everything else.
+const OWN = Object.entries({
+  window: /^((open |make )?(a |another |a new |new )?window|((открой|открыть|сделай) )?(ещ[её] )?(одно )?(новое )?окно)$/i,
+  build: /^(build( me)? (a|the|this|your) (web ?)?site( for yourself| again)?|(собери|построй|сделай)( мне| себе)? (этот )?сайт( себе)?( заново| ещ[её] раз)?)$/i,
+  tidy: /^((tidy|clean)( it| this)? up|приберись|прибери(сь)? здесь|уберись|наведи порядок)$/i,
+  race: /^((let.?s )?race( me| again)?|(давай )?наперегонки|гонка|реванш)$/i,
+  hello: /^(hi|hello|hey|привет|здравствуй(те)?)[!.]?$/i,
+  ru: /^((switch |turn |go )?((the )?(site|page|language) )?((in|to|into) )?russian( please)?|speak russian|((переключи|переведи|сделай)( сайт| страницу| язык| вс[её])? )?(по-русски|на русском|на русский|русский)( язык)?)$/i,
+  en: /^((switch |turn |go )?((the )?(site|page|language) )?((in|to|into) )?english( please)?|speak english|((переключи|переведи|сделай)( сайт| страницу| язык| вс[её])? )?(по-английски|на английском|на английский|английский)( язык)?)$/i,
+  flip: /^((switch|change)( the)? language|(смени|поменяй|переключи) язык)$/i,
+});
+const own = (s: string) => OWN.find(([, re]) => re.test(s))?.[0];
 
 /** The first command of every visit is not yours. */
 export async function intro() {
   run.abort();
   const mine = (run = new AbortController());
   borrow(false); // whatever asked for this is over
+  const BUILD = t().build;
   agent.set({ phase: "typing", said: "", last: null });
   if (!brain.reduced) {
     await wait(560);
@@ -129,7 +140,7 @@ export async function intro() {
     forget();
     brain.mood = "puzzled";
     await tear();
-    await ask("Undone. That was the whole site.", again.signal, BUILD, "");
+    await ask(t().gone, again.signal, t().build, "");
     if (run === again) void intro();
   };
   // No answer to read: the page is the answer. "Undo" still takes it all down.
@@ -146,12 +157,27 @@ function finish(out: Outcome, said: string) {
   agent.set({ phase: phase === "asking" ? phase : "answered", last: entry, log: [entry, ...agent.get().log].slice(0, 60) });
 }
 
-export async function say(text: string) {
+/** Letter by letter, what you typed becomes what you meant. */
+async function retype(was: string, meant: string) {
+  if (brain.reduced) return;
+  for (let i = 1; i <= meant.length; i++) { agent.set({ said: meant.slice(0, i) + was.slice(i) }); await wait(34); }
+}
+
+/** For when the page has already been turned, by whoever turned it. */
+export function turned(): Outcome {
+  const back = other();
+  return done(t().turned, () => { borrow(true); void zip(back).finally(() => { borrow(false); void brain.goHome(); }); });
+}
+
+/** `typed`: by hand, so the keyboard may have been in the wrong language, and the page may be too. */
+export async function say(text: string, typed = false) {
   text = text.trim();
   if (!text) return;
+  let mineOnly = own(text);
+  if (!mineOnly && typed && own(relayout(text))) mineOnly = own((text = relayout(text)));
   // Before anything asynchronous, or the browser takes it for an advert.
-  if (WINDOW.test(text) && site.get().phase === "live") return report(openWindow(), text);
-  if (BUILDS.test(text) || site.get().phase === "blank") {
+  if (mineOnly === "window" && site.get().phase === "live") return report(openWindow(), text);
+  if (mineOnly === "build" || site.get().phase === "blank") {
     if (site.get().phase !== "blank") {
       run.abort();
       agent.set({ phase: "running", said: text });
@@ -172,22 +198,28 @@ export async function say(text: string) {
   try {
     const lib = await loadBook();
     const t0 = performance.now();
-    if (/^(tidy|clean)( it| this)? up$/i.test(text)) {
-      brain.mood = "busy";
-      return settle(mine, await tidy(signal), text, slow);
+    let m = mineOnly ? null : lib.match(text);
+    if (!mineOnly && !m && typed) {
+      const meant = relayout(text);
+      m = lib.match(meant);
+      if (m) { await retype(text, meant); text = meant; }
     }
-    const m = lib.match(text);
-    agent.set({ ms: performance.now() - t0 });
-    if (m) {
+    agent.set({ ms: performance.now() - t0, said: text });
+    if (typed && !["ru", "en", "flip"].includes(mineOnly ?? "") && cyrillic(text) && lang.get().now === "en") await zip("ru");
+    if (signal.aborted) out = { status: "Stopped", line: t().unchanged };
+    else if (mineOnly) {
+      brain.mood = "busy";
+      out = await mineCan[mineOnly](signal);
+    } else if (m) {
       brain.mood = "busy";
       out = await perform(m, text, signal);
-      if (signal.aborted && out.status !== "Partly done") out = { status: "Stopped", line: "Nothing was changed.", undo: out.undo };
+      if (signal.aborted && out.status !== "Partly done") out = { status: "Stopped", line: t().unchanged, undo: out.undo };
     } else {
       brain.mood = "puzzled";
-      out = { status: "Not in the phrasebook", line: "On a Mac this goes to your own model, if you connected one." };
+      out = { status: "Not in the phrasebook", line: t().unknown };
     }
   } catch {
-    out = { status: "Failed", line: "The phrasebook did not load. Send it again to retry." };
+    out = { status: "Failed", line: t().noBook };
   }
   settle(mine, out, text, slow);
 }
@@ -204,13 +236,21 @@ function settle(mine: AbortController, out: Outcome, text: string, slow: ReturnT
   void brain.goHome();
 }
 
-const latin = (b?: Binding) => (!b ? "" : b.extras.en ? b.extras.en.replace(/(^|[\s-])\S/g, (c) => c.toUpperCase()) : /[а-яё]/i.test(b.display) && !/[а-яё]/i.test(b.raw) ? b.raw : b.display);
-
-export function plan(m: Match): string {
-  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k) => latin(m.bindings[k]));
-  return fill(SAY[m.command.id].replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, all, k) => (m.bindings[k] ? all : ""))).replace(/ +/g, " ");
+async function turn(to: "ru" | "en"): Promise<Outcome> {
+  await zip(to);
+  return turned();
 }
+const mineCan: Record<string, (s: AbortSignal) => Promise<Outcome>> = {
+  tidy,
+  race: runRace,
+  ru: () => turn("ru"),
+  en: () => turn("en"),
+  flip: () => turn(other()),
+  async hello() { for (let i = 0; i < 2; i++) { brain.tap(); await wait(190); } return done(t().hello); },
+};
 
+const plan = (m: Match) => t().plan(m);
+const name = (b?: Binding) => t().name(b);
 const done = (line: string, undo?: () => void): Outcome => ({ status: "Done", line, undo });
 const num = (b: Record<string, Binding>, k: string, or = 0) => (b[k] ? Number(b[k].value) : or);
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
@@ -225,8 +265,8 @@ async function volume(to: number, signal: AbortSignal): Promise<Outcome> {
   await dragSlider("sound", to, (v) => world.set({ volume: v }), signal);
   if (signal.aborted) { world.set({ volume: was, muted }); return done(""); }
   const back = () => world.set({ volume: was, muted });
-  if (to === was && !muted) return done(to >= 100 ? "Already at 100. This is as loud as the type goes." : `Volume was already ${to}.`);
-  return done(`Volume ${to}.`, back);
+  if (to === was && !muted) return done(to >= 100 ? t().loudest : t().already(to));
+  return done(t().volume(to), back);
 }
 
 async function sky(hour: number, line: string, signal: AbortSignal, place = "set", tz = ""): Promise<Outcome> {
@@ -242,13 +282,13 @@ async function sky(hour: number, line: string, signal: AbortSignal, place = "set
 function dim(to: number): Outcome {
   const was = world.get().brightness;
   world.set({ brightness: clamp(to) });
-  return done(`Brightness ${clamp(to)}.`, () => world.set({ brightness: was }));
+  return done(t().brightness(clamp(to)), () => world.set({ brightness: was }));
 }
 
 function open(url: string): Outcome {
   const host = new URL(url).host.replace(/^www\./, "");
   window.open(url, "_blank", "noopener,noreferrer");
-  return { status: "Not verified", line: `Asked your browser for ${host}. This page can’t see if it opened.` };
+  return { status: "Not verified", line: t().asked(host) };
 }
 
 function startTimer(sec: number, label: string): Outcome {
@@ -256,13 +296,13 @@ function startTimer(sec: number, label: string): Outcome {
   agent.set({ timer: { end: Date.now() + sec * 1000, label } });
   timer = window.setTimeout(() => {
     react("clock", "ring");
-    agent.set({ timer: null, phase: "answered", last: { id: ++count, said: label || `${formatDuration(sec)} timer`, status: "Done", line: "Time’s up." } });
+    agent.set({ timer: null, phase: "answered", last: { id: ++count, said: label || t().timer(duration(sec)), status: "Done", line: t().timeUp } });
     void play("done");
     brain.mood = "awake";
     brain.squash = 1;
   }, sec * 1000);
   react("clock");
-  return done(`${formatDuration(sec)}${label ? `, ${label}` : ""}. Counting.`, () => { clearTimeout(timer); agent.set({ timer: null }); });
+  return done(t().counting(duration(sec) + (label ? `, ${label}` : "")), () => { clearTimeout(timer); agent.set({ timer: null }); });
 }
 
 function scroll(to: number, line: string): Outcome {
@@ -277,8 +317,8 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
   const b = m.bindings;
   const w = world.get();
   if (m.command.risk === "confirm") {
-    if (!(await ask(`This ${plan(m)}. Go ahead?`, s))) return { status: s.aborted ? "Stopped" : "Cancelled", line: "Nothing was done." };
-    return { status: "Dry run", line: `On a Mac this ${plan(m)}. Nothing ran here.` };
+    if (!(await ask(t().sure(plan(m)), s))) return { status: s.aborted ? "Stopped" : "Cancelled", line: t().nothing };
+    return { status: "Dry run", line: t().dry(plan(m)) };
   }
   switch (id) {
     case "vol.set": return volume(num(b, "n"), s);
@@ -289,42 +329,42 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     case "vol.down_by": return volume(w.volume - num(b, "n", 10), s);
     case "vol.max": return volume(100, s);
     case "vol.min": return volume(0, s);
-    case "vol.mute": void showHud("sound"); world.set({ muted: true }); return done("Muted.", () => world.set({ muted: w.muted }));
-    case "vol.unmute": world.set({ muted: false }); return done(`Volume ${w.volume}.`, () => world.set({ muted: w.muted }));
-    case "vol.get": return done(w.muted ? "Muted." : `Volume ${w.volume}.`);
+    case "vol.mute": void showHud("sound"); world.set({ muted: true }); return done(t().silent, () => world.set({ muted: w.muted }));
+    case "vol.unmute": world.set({ muted: false }); return done(t().volume(w.volume), () => world.set({ muted: w.muted }));
+    case "vol.get": return done(w.muted ? t().silent : t().volume(w.volume));
 
-    case "appearance.dark": return sky(23, "Dark. It’s 23:00 on this page now.", s);
-    case "appearance.light": return sky(12, "Light. It’s noon on this page now.", s);
-    case "appearance.toggle": return isNight(w.hour) ? sky(12, "Light. It’s noon on this page now.", s) : sky(23, "Dark. It’s 23:00 on this page now.", s);
-    case "appearance.get": return done(isNight(w.hour) ? "Dark." : "Light.");
+    case "appearance.dark": return sky(23, t().dark, s);
+    case "appearance.light": return sky(12, t().light, s);
+    case "appearance.toggle": return isNight(w.hour) ? sky(12, t().light, s) : sky(23, t().dark, s);
+    case "appearance.get": return done(isNight(w.hour) ? t().isDark : t().isLight);
 
     case "bright.set": return dim(num(b, "n"));
     case "bright.up": return dim(w.brightness + 15);
     case "bright.down": return dim(w.brightness - 15);
     case "bright.max": return dim(100);
     case "bright.min": return dim(5);
-    case "bright.get": return done(`Brightness ${w.brightness}.`);
+    case "bright.get": return done(t().brightness(w.brightness));
 
     case "time.city": {
       const tz = b.city.extras.tz;
       const at = hhmm(tz);
       react("globe", "spin");
-      return sky(Number(at.slice(0, 2)) % 24, `It’s ${at} in ${latin(b.city)}. The sky here moved to match.`, s, latin(b.city), tz);
+      return sky(Number(at.slice(0, 2)) % 24, t().city(at, name(b.city)), s, name(b.city), tz);
     }
-    case "info.time": return done(`It’s ${hhmm()}.`);
-    case "info.date": return done(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + ".");
-    case "info.weekday": return done(new Date().toLocaleDateString("en-GB", { weekday: "long" }) + ".");
+    case "info.time": return done(t().clock(hhmm()));
+    case "info.date": return done(new Date().toLocaleDateString(t().locale, { day: "numeric", month: "long", year: "numeric" }) + ".");
+    case "info.weekday": return done(new Date().toLocaleDateString(t().locale, { weekday: "long" }) + ".");
     case "calc.eval": {
       const v = evaluate(b.e.value, false);
-      return v === null ? { status: "Failed", line: "That does not add up to anything." } : done(`${formatNumber(v)}`);
+      return v === null ? { status: "Failed", line: t().noSum } : done(t().number(formatNumber(v)));
     }
     case "convert.unit": {
       const lib = await loadBook();
       const u = (k: string) => lib.data.tables.units.find((x) => x.id === b[k].value)!;
       const v = (num(b, "v") * u("from").factor + (u("from").offset ?? 0) - (u("to").offset ?? 0)) / u("to").factor;
-      return done(`${b.v.value} ${latin(b.from)} is ${formatNumber(Number(v.toPrecision(6)))} ${latin(b.to)}.`);
+      return done(t().equals(b.v.value, name(b.from), t().number(formatNumber(Number(v.toPrecision(6)))), name(b.to)));
     }
-    case "random.coin": return done(Math.random() < 0.5 ? "Heads." : "Tails.");
+    case "random.coin": return done(Math.random() < 0.5 ? t().heads : t().tails);
     case "random.dice": return done(`${await die.roll()}.`);
     case "screenshot.full": case "screenshot.window": case "screenshot.area": case "screenshot.clipboard": return photo(plan(m), s);
     case "random.number": {
@@ -333,32 +373,34 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     }
     case "timer.start": return startTimer(num(b, "d"), "");
     case "timer.start_labeled": return startTimer(num(b, "d"), b.text?.value ?? "");
-    case "timer.cancel": { const had = agent.get().timer; clearTimeout(timer); agent.set({ timer: null }); return done(had ? "Timer cancelled." : "There is no timer."); }
-    case "timer.status": { const t = agent.get().timer; return done(t ? `${formatDuration(Math.max(1, Math.round((t.end - Date.now()) / 1000)))} left.` : "There is no timer."); }
+    case "timer.cancel": { const had = agent.get().timer; clearTimeout(timer); agent.set({ timer: null }); return done(had ? t().timerOff : t().noTimer); }
+    case "timer.status": { const on = agent.get().timer; return done(on ? t().left(duration(Math.max(1, Math.round((on.end - Date.now()) / 1000)))) : t().noTimer); }
 
-    case "keys.scroll_down": return scroll(Math.min(bottom(), scrollY + innerHeight * 0.85), "Scrolled down.");
-    case "keys.scroll_up": return scroll(Math.max(0, scrollY - innerHeight * 0.85), "Scrolled up.");
-    case "keys.scroll_top": return scroll(0, "At the top.");
-    case "keys.scroll_bottom": return scroll(bottom(), "At the bottom.");
-    case "keys.undo": return undo() ? done("Undone.") : done("Nothing to undo.");
+    case "keys.scroll_down": return scroll(Math.min(bottom(), scrollY + innerHeight * 0.85), t().down);
+    case "keys.scroll_up": return scroll(Math.max(0, scrollY - innerHeight * 0.85), t().up);
+    case "keys.scroll_top": return scroll(0, t().top);
+    case "keys.scroll_bottom": return scroll(bottom(), t().bottom);
+    case "keys.undo": return undo() ? done(`${t().pill.undone}.`) : done(t().noUndo);
 
-    case "agent.stop": return done("Nothing was running.");
+    case "keys.switch_input": return turn(other());
+
+    case "agent.stop": return done(t().idle);
     case "agent.repeat": {
       const last = agent.get().log[0];
       const again = last && (await loadBook()).match(last.said);
-      return again && again.command.id !== "agent.repeat" ? perform(again, last.said, s) : done("There is nothing to repeat yet.");
+      return again && again.command.id !== "agent.repeat" ? perform(again, last.said, s) : done(t().noRepeat);
     }
-    case "agent.help": return done("237 things on a Mac. On this page: volume, day and night, timers, dice, sums, photos, tabs, and eating text.");
+    case "agent.help": return done(t().help);
 
     case "power.sleep":
       world.set({ brightness: 6 });
       brain.mood = "asleep";
       addEventListener("pointermove", () => { world.set({ brightness: w.brightness }); brain.mood = "awake"; }, { once: true });
       addEventListener("keydown", () => { world.set({ brightness: w.brightness }); brain.mood = "awake"; }, { once: true });
-      return done("Asleep. Move the pointer to wake it.");
+      return done(t().asleep);
 
     case "br.tabs.close_duplicates": return tabCommands.duplicates(s);
-    case "br.tabs.close_site": return tabCommands.site(b.site.value, latin(b.site), s);
+    case "br.tabs.close_site": return tabCommands.site(b.site.value, name(b.site), s);
     case "br.tabs.close_word": return tabCommands.word(b.text.value, s);
     case "br.tabs.close_others": return tabCommands.others(s);
     case "br.tabs.close_all": return tabCommands.all(s);
@@ -370,10 +412,10 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     case "br.tabs.list": return tabCommands.list();
 
     case "fs.trash_selected": {
-      if (!(await ask("This deletes the text in the Stop section, starting from the end. Go ahead?", s))) return { status: s.aborted ? "Stopped" : "Cancelled", line: "Nothing was deleted." };
+      if (!(await ask(t().eatSure, s))) return { status: s.aborted ? "Stopped" : "Cancelled", line: t().eatNo };
       return erase(s);
     }
-    case "mail.to": react("letter"); return { status: "Draft ready", line: `To ${b.to.value}: “${b.text?.value ?? ""}”. Not sent.` };
+    case "mail.to": react("letter"); return { status: "Draft ready", line: t().mail(b.to.value, b.text?.value ?? "") };
 
     case "web.open_site": return open(b.site.extras.home);
     case "web.search_site": case "web.open_and_search":
@@ -383,7 +425,7 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
   }
   if (id === "info.battery" && "getBattery" in navigator) {
     const bat = await (navigator as unknown as { getBattery(): Promise<{ level: number; charging: boolean }> }).getBattery();
-    return done(`${Math.round(bat.level * 100)}%${bat.charging ? ", charging" : ""}.`);
+    return done(t().charge(Math.round(bat.level * 100), bat.charging));
   }
-  return { status: "Dry run", line: `On a Mac this ${plan(m)}. Nothing ran here.` };
+  return { status: "Dry run", line: t().dry(plan(m)) };
 }

@@ -1,6 +1,8 @@
 "use client";
 import type { CSSProperties } from "react";
-import { activate, tabs, type Tab } from "@/agent/tabs";
+import { race, take } from "@/agent/race";
+import { activate, tabs, titleOf, type Tab } from "@/agent/tabs";
+import { useT } from "@/lib/lang";
 import { useStore } from "@/lib/store";
 import { Cap, Plush } from "./Sticker";
 
@@ -27,23 +29,32 @@ const spot = (id: number): CSSProperties => ({ left: `${((id * 0.7548777 + 0.13)
 
 export function Tabs() {
   const { open, active } = useStore(tabs, (s) => s);
+  const run = useStore(race, (r) => r);
+  const t = useT();
+  const phase = run.phase === "over" && open.length ? "off" : run.phase;
   return (
     <section id="tabs" className="tabs">
       <div className="desk">
-        <div className="tabs-side">
-          <h2 className="tell" data-build="stick">It does the chore. You keep working.</h2>
-          {open.length ? <Cap key="close" className="cap-big" tilt={-2}>close all tabs</Cap> : <Cap key="open" className="cap-big" tilt={2}>reopen closed tab</Cap>}
+        <div className="tabs-side" data-race={phase}>
+          <h2 className="tell" data-build="stick"><span>{t.tabs.tell}</span></h2>
+          {phase === "ready" ? <div className="score"><b key={run.count}>{run.count}</b></div> : phase !== "off" && (
+            <div className="score" role="status"><span><b key={run.you}>{run.you}</b><small>{t.tabs.you}</small></span><i>:</i><span><b key={run.it}>{run.it}</b><small>{t.tabs.it}</small></span></div>
+          )}
+          <div className="tabs-do">
+            {open.length ? <Cap key="close" className="cap-big" tilt={-2}>{t.tabs.close}</Cap> : <Cap key="open" className="cap-big" tilt={2}>{t.tabs.reopen}</Cap>}
+            <Cap className="cap-big cap-race" tilt={1.5}>{phase === "over" ? t.tabs.again : t.tabs.race}</Cap>
+          </div>
           <span className="perch perch-tabs" data-perch />
         </div>
-        <div className="pile" role="group" aria-label={`${open.length} browser tabs`} data-build="pile">
+        <div className="pile" role="group" aria-label={t.tabs.group(open.length)} data-build="pile">
           <span className="under" aria-hidden="true"><Plush name="duck" /></span>
           <div className="pile-in">
-            {open.map((t) => {
-              const [g, ground, light] = look(t);
+            {open.map((x) => {
+              const [g, ground, light] = look(x);
               return (
-                <button type="button" key={t.id} className="tab" data-tab={t.id} data-drop data-loose aria-pressed={t.id === active} onClick={() => activate(t.id)} style={{ ...spot(t.id), background: ground, color: light ? "#fffdf8" : undefined }}>
+                <button type="button" key={x.id} className="tab" data-tab={x.id} data-drop data-loose aria-pressed={x.id === active} onPointerDown={(e) => { if (run.phase === "on" && e.pointerType === "mouse") { e.preventDefault(); take(x.id); } }} onClick={() => (run.phase === "on" ? take(x.id) : activate(x.id))} style={{ ...spot(x.id), background: ground, color: light ? "#fffdf8" : undefined }}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={G[g]} fill={g === "play" ? "currentColor" : "none"} /></svg>
-                  <span>{t.title}</span>
+                  <span>{titleOf(x)}</span>
                 </button>
               );
             })}

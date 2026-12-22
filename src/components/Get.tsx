@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { DOWNLOAD, RELEASES, SOURCE } from "@/data/links";
 import { asset } from "@/lib/asset";
+import { site } from "@/build/builder";
+import { useT } from "@/lib/lang";
 import { useStore } from "@/lib/store";
 import { world } from "@/lib/world";
 import { Shout } from "@/type/Shout";
@@ -10,18 +12,21 @@ import { Cap, Plush, Toy } from "./Sticker";
 export function Get() {
   const [mac, setMac] = useState(true);
   const [copied, setCopied] = useState(false);
+  // The other alphabet is a font of its own: it is fetched once the page stands, not while it is being built.
+  const live = useStore(site, (s) => s.phase === "live");
+  const t = useT();
   useEffect(() => setMac(/Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2), []);
   const focus = () => document.getElementById("command")?.focus();
   return (
     <section id="get" className="get-it">
       <div className="arena">
-        <Shout rows={["GET THE", "OTHER ONE"]} height={[0.44, 0.34]} />
+        <Shout rows={t.get.wide} height={[0.44, 0.34]} />
         <span className="perch perch-get" data-perch />
       </div>
       <div className="get-row">
-        <a className="get get-big" href={DOWNLOAD} data-build="stick">Download for Mac</a>
-        <p className="line line-s" data-build="stick">0.0.2 beta, 16 MB. macOS 14 or later, Apple Silicon. It understands English, but its menus are in Russian and it still calls itself SkyDrive.</p>
-        {!mac && <button type="button" className="cap" data-build="stick" onClick={() => void navigator.clipboard?.writeText(DOWNLOAD).then(() => setCopied(true))}>{copied ? "link copied" : "copy the link for your Mac"}</button>}
+        <a className="get get-big" href={DOWNLOAD} data-build="stick">{t.download}</a>
+        <p className="line line-s" data-build="stick">{t.get.beta}</p>
+        {!mac && <button type="button" className="cap" data-build="stick" onClick={() => void navigator.clipboard?.writeText(DOWNLOAD).then(() => setCopied(true))}>{copied ? t.get.copied : t.get.copy}</button>}
       </div>
       <ol className="steps">
         <li>
@@ -29,28 +34,29 @@ export function Get() {
             <img className="app-icon" src={asset("/mark.png")} width={192} height={192} alt="" draggable={false} />
             <Plush name="folder" />
           </div>
-          <p className="line line-s" data-build="stick">Drag it to Applications.</p>
+          <p className="line line-s" data-build="stick">{t.get.drag}</p>
         </li>
         <li>
           <div className="win win-gate" data-build="stick" aria-hidden="true">
-            <p>“SkyDrive” was blocked to protect your Mac.</p>
-            <span className="fake">Open Anyway</span>
+            <p>{t.get.blocked}</p>
+            <span className="fake">{t.get.anyway}</span>
           </div>
-          <p className="line line-s" data-build="stick">macOS stops it once, because Apple hasn’t checked the beta. Allow it in System Settings, Privacy &amp; Security.</p>
+          <p className="line line-s" data-build="stick">{t.get.allow}</p>
         </li>
         <li>
           <div className="keys">
-            <Toy name="option" onPress={focus} aria="Option" tilt={-4} />
-            <Toy name="space" onPress={focus} aria="Space, opens the command field" tilt={2} />
+            <Toy name="option" onPress={focus} aria={t.get.option} tilt={-4} />
+            <Toy name="space" onPress={focus} aria={t.get.space} tilt={2} />
           </div>
-          <p className="line line-s" data-build="stick">Press ⌥ Space and type “volume 30”.</p>
+          <p className="line line-s" data-build="stick">{t.get.press}</p>
         </li>
       </ol>
       <footer>
-        <Cap tilt={-1}>build this site again</Cap>
+        <Cap tilt={-1}>{t.get.again}</Cap>
+        <Cap tilt={1}>{live ? t.zip.cap : t.zip.mark}</Cap>
         <Mute />
-        <a href={SOURCE} data-build="stick">Source code</a>
-        <a href={RELEASES} data-build="stick">All releases</a>
+        <a href={SOURCE} data-build="stick">{t.get.source}</a>
+        <a href={RELEASES} data-build="stick">{t.get.releases}</a>
       </footer>
     </section>
   );
@@ -58,9 +64,10 @@ export function Get() {
 
 function Mute() {
   const muted = useStore(world, (w) => w.muted || w.volume === 0);
+  const t = useT();
   return (
     <button type="button" className="mute" data-build="stick" aria-pressed={muted} onClick={() => world.set(muted ? { muted: false, volume: world.get().volume || 70 } : { muted: true })}>
-      {muted ? "Sound is off" : "Sound is on"}
+      {muted ? t.get.muted : t.get.mute}
     </button>
   );
 }

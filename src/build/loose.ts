@@ -2,6 +2,7 @@
 // Stickers and toys can be picked up and left anywhere. "tidy up" sends the cursor to put them back.
 import { brain } from "@/creature/brain";
 import { createStore } from "@/lib/store";
+import { t } from "@/lib/lang";
 import { play } from "@/lib/sound";
 import type { Outcome } from "@/agent/agent";
 
@@ -69,7 +70,7 @@ export function mountLoose(): () => void {
 
 export async function tidy(signal: AbortSignal): Promise<Outcome> {
   const all = [...moved].filter(([el]) => el.isConnected);
-  if (!all.length) return { status: "Done", line: "Everything is where it belongs. Drag something first." };
+  if (!all.length) return { status: "Done", line: t().tidyNone };
   let n = 0;
   brain.haste = 0.7;
   for (const [el, [dx, dy]] of all) {
@@ -106,8 +107,8 @@ export async function tidy(signal: AbortSignal): Promise<Outcome> {
   mess.set({ count: moved.size });
   const back = all.slice(0, n);
   const undo = () => { for (const [el, at] of back) { put(el, ...at); moved.set(el, at); } mess.set({ count: moved.size }); };
-  if (n < all.length) return { status: "Partly done", line: `Put back ${n} of ${all.length} before you stopped it.`, undo };
-  return { status: "Done", line: `Put ${n === 1 ? "it" : `${n} things`} back.`, undo };
+  if (n < all.length) return { status: "Partly done", line: t().tidyPart(n, all.length), undo };
+  return { status: "Done", line: t().tidyAll(n), undo };
 }
 
 export function forget() {

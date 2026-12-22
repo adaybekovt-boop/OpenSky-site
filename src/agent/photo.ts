@@ -2,6 +2,7 @@
 import { wait } from "@/build/builder";
 import { brain } from "@/creature/brain";
 import { stage } from "@/creature/stage";
+import { t } from "@/lib/lang";
 import { play } from "@/lib/sound";
 import { createStore } from "@/lib/store";
 import type { Outcome } from "./agent";
@@ -14,9 +15,9 @@ export const bin = (id: number) => shots.set({ list: shots.get().list.filter((s)
 
 /** A web page cannot photograph your screen, so the cursor poses instead. */
 export async function photo(plan: string, signal: AbortSignal): Promise<Outcome> {
-  const line = `On a Mac this ${plan}. Here you get a photo of the cursor.`;
+  const line = t().photo(plan);
   react("camera");
-  if (!brain.ready || !stage.snap) return { status: "Dry run", line: `On a Mac this ${plan}. Nothing ran here.` };
+  if (!brain.ready || !stage.snap) return { status: "Dry run", line: t().dry(plan) };
   const size = Math.min(innerWidth * 0.5, innerHeight * 0.36, 340);
   await brain.moveTo(() => ({ x: innerWidth / 2, y: innerHeight * 0.52, size, rot: 0.05 }));
   brain.lookAt({ x: innerWidth / 2 + 4, y: innerHeight * 0.5 });

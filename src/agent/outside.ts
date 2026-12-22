@@ -3,6 +3,7 @@
 import { wait } from "@/build/builder";
 import { brain } from "@/creature/brain";
 import { asset } from "@/lib/asset";
+import { t } from "@/lib/lang";
 import { world } from "@/lib/world";
 import { report, type Outcome } from "./agent";
 
@@ -35,7 +36,7 @@ export const isOut = () => !!far;
 
 /** Has to run inside the click itself, or the browser blocks the window. */
 export function openWindow(): Outcome {
-  if (far && !far.closed) { far.focus(); return { status: "Done", line: "It’s in the other window. Close that and it comes back." }; }
+  if (far && !far.closed) { far.focus(); return { status: "Done", line: t().window.there }; }
   watchOrigin();
   (window as unknown as { __sky: Link }).__sky = { brain, world, origin: mine! };
   const s = Math.round(Math.min(420, screen.availWidth * 0.4));
@@ -43,7 +44,7 @@ export function openWindow(): Outcome {
   const left = Math.round(room > s * 0.6 ? screenX + outerWidth - 20 : screenX + outerWidth - s - 60);
   const top = Math.round(screenY + Math.max(120, outerHeight * 0.3));
   far = window.open(asset("/window/"), "opensky-window", `popup,width=${s},height=${s},left=${left},top=${top}`) as Far | null;
-  if (!far) return { status: "Failed", line: "Your browser blocked the window. Allow pop-ups here and press it again." };
+  if (!far) return { status: "Failed", line: t().window.blocked };
   brain.outdoors = true;
   void (async () => {
     // It waits until there is something to walk into.
@@ -52,7 +53,7 @@ export function openWindow(): Outcome {
     if (!far || far.closed) return;
     if (!farOrigin()) {
       far.close();
-      report({ status: "Failed", line: "The window didn’t load. Press it again." }, "open a window");
+      report({ status: "Failed", line: t().window.failed }, t().out.cap);
       return;
     }
     let last = { x: 0, y: 0, size: 200, rot: 0 };
@@ -64,7 +65,7 @@ export function openWindow(): Outcome {
       return last = { x: o.x + w.innerWidth / 2 - m.x, y: o.y + w.innerHeight / 2 - m.y, size: Math.min(w.innerWidth, w.innerHeight) * 0.62, rot: 0 };
     });
   })();
-  return { status: "Done", line: "It’s outside. Drag that window around.", undo: closeWindow };
+  return { status: "Done", line: t().window.out, undo: closeWindow };
 }
 
 export function closeWindow() { far?.close(); }

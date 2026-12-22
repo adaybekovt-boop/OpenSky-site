@@ -2,36 +2,38 @@
 import { brain } from "@/creature/brain";
 import { createStore } from "@/lib/store";
 import { reveal } from "@/lib/scroll";
+import { lang, t } from "@/lib/lang";
 import { play } from "@/lib/sound";
 import { pause } from "./hand";
 import type { Outcome } from "./agent";
 
-export type Tab = { id: number; title: string; site: string };
+export type Tab = { id: number; title: string; ru: string; site: string };
+export const titleOf = (x: Tab) => (lang.get().now === "ru" ? x.ru : x.title);
 const LIST = `
-gmail|Inbox (4,182)
-youtube|How to fold a fitted sheet
-youtube|How to fold a fitted sheet (slower)
-web|is it normal for cats to
-web|Flights to Lisbon, 1 adult
-web|Flights to Lisbon, 1 adult
-docs|Untitled document
-web|OpenSky
-stackoverflow|How do I exit Vim
-youtube|Raccoon opens fridge, closes fridge
-docs|Budget FINAL 2
-shop|Cart (1)
-web|webp to png
-maps|Pharmacy open now
-github|Pull request, 214 files changed
-reddit|Anyone else’s dishwasher hum in B flat
-gov|Tax return, step 3 of 19
-wikipedia|Capybara
-youtube|Vim in 100 seconds
-calendar|Dentist, moved again
-web|New Tab
-web|How many tabs is too many`;
-export const ALL: Tab[] = LIST.trim().split("\n").map((l, id) => { const [site, title] = l.split("|"); return { id, site, title }; });
-const START = ALL.findIndex((t) => t.title === "OpenSky");
+gmail|Inbox (4,182)|Входящие (4 182)
+youtube|How to fold a fitted sheet|Как сложить простыню на резинке
+youtube|How to fold a fitted sheet (slower)|Как сложить простыню на резинке (медленно)
+web|is it normal for cats to|нормально ли что кот
+web|Flights to Lisbon, 1 adult|Билеты в Лиссабон, 1 взрослый
+web|Flights to Lisbon, 1 adult|Билеты в Лиссабон, 1 взрослый
+docs|Untitled document|Документ без названия
+web|OpenSky|OpenSky
+stackoverflow|How do I exit Vim|Как выйти из Vim
+youtube|Raccoon opens fridge, closes fridge|Енот открыл холодильник, закрыл холодильник
+docs|Budget FINAL 2|Бюджет ФИНАЛ 2
+shop|Cart (1)|Корзина (1)
+web|webp to png|webp в png
+maps|Pharmacy open now|Аптека рядом круглосуточно
+github|Pull request, 214 files changed|Pull request, 214 файлов
+reddit|Anyone else’s dishwasher hum in B flat|У кого ещё посудомойка гудит в си-бемоль
+gov|Tax return, step 3 of 19|Налоговая декларация, шаг 3 из 19
+wikipedia|Capybara|Капибара
+youtube|Vim in 100 seconds|Vim за 100 секунд
+calendar|Dentist, moved again|Стоматолог, опять перенёс
+web|New Tab|Новая вкладка
+web|How many tabs is too many|Сколько вкладок — это слишком много`;
+export const ALL: Tab[] = LIST.trim().split("\n").map((l, id) => { const [site, title, ru] = l.split("|"); return { id, site, title, ru }; });
+export const START = ALL.findIndex((t) => t.title === "OpenSky");
 
 export const tabs = createStore<{ open: Tab[]; active: number }>({ open: ALL, active: START });
 const history: Tab[][] = [];
@@ -39,6 +41,15 @@ let nextId = ALL.length;
 
 export const activate = (id: number) => tabs.set({ active: id });
 export const elOf = (id: number) => document.querySelector<HTMLElement>(`[data-tab="${id}"]`);
+
+/** Throws one tab off the heap. False if it is already gone. */
+export function toss(id: number, n: number): boolean {
+  const el = elOf(id);
+  if (!el || !tabs.get().open.some((x) => x.id === id)) return false;
+  flick(el, n);
+  drop([id]);
+  return true;
+}
 
 /** Flicks a tab off the page: a copy flies, the real one is gone at once. */
 function flick(el: HTMLElement, n: number) {
@@ -68,7 +79,7 @@ function drop(ids: number[]) {
 const restore = (before: Tab[]) => { tabs.set({ open: before, active: before.some((t) => t.id === tabs.get().active) ? tabs.get().active : before[0]?.id ?? -1 }); };
 
 async function close(ids: number[], what: string, signal: AbortSignal): Promise<Outcome> {
-  if (!ids.length) return { status: "Done", line: `No ${what} to close.` };
+  if (!ids.length) return { status: "Done", line: t().tab.none(what) };
   const before = tabs.get().open;
   await reveal("tabs");
   let n = 0;
@@ -95,46 +106,46 @@ async function close(ids: number[], what: string, signal: AbortSignal): Promise<
   brain.haste = 0;
   if (n) history.push(before);
   const undo = n ? () => restore(before) : undefined;
-  if (n < ids.length) return { status: "Partly done", line: `Closed ${n} of ${ids.length} before you stopped it.`, undo };
-  return { status: "Done", line: `Closed ${n} ${n === 1 ? "tab" : "tabs"}. ${tabs.get().open.length} left.`, undo };
+  if (n < ids.length) return { status: "Partly done", line: t().tab.part(n, ids.length), undo };
+  return { status: "Done", line: t().tab.closed(n, tabs.get().open.length), undo };
 }
 
 export const tabCommands = {
   duplicates(s: AbortSignal) {
     const seen = new Set<string>();
     const ids = tabs.get().open.filter((t) => { const k = t.site + t.title; const dup = seen.has(k); seen.add(k); return dup; }).map((t) => t.id);
-    return close(ids, "duplicates", s);
+    return close(ids, t().tab.duplicates, s);
   },
-  site: (site: string, label: string, s: AbortSignal) => close(tabs.get().open.filter((t) => t.site === site).map((t) => t.id), `${label} tabs`, s),
-  word: (w: string, s: AbortSignal) => close(tabs.get().open.filter((t) => t.title.toLowerCase().includes(w.toLowerCase()) || t.site === w.toLowerCase()).map((t) => t.id), `tabs with “${w}” in the title`, s),
-  others: (s: AbortSignal) => close(tabs.get().open.filter((t) => t.id !== tabs.get().active).map((t) => t.id), "other tabs", s),
-  all: (s: AbortSignal) => close(tabs.get().open.map((t) => t.id), "tabs", s),
-  current: (s: AbortSignal) => close([tabs.get().active].filter((i) => i >= 0), "tabs", s),
+  site: (site: string, label: string, s: AbortSignal) => close(tabs.get().open.filter((t) => t.site === site).map((t) => t.id), t().tab.of(label), s),
+  word: (w: string, s: AbortSignal) => close(tabs.get().open.filter((t) => `${t.title}\n${t.ru}`.toLowerCase().includes(w.toLowerCase()) || t.site === w.toLowerCase()).map((t) => t.id), t().tab.with(w), s),
+  others: (s: AbortSignal) => close(tabs.get().open.filter((t) => t.id !== tabs.get().active).map((t) => t.id), t().tab.others, s),
+  all: (s: AbortSignal) => close(tabs.get().open.map((x) => x.id), t().tab.all, s),
+  current: (s: AbortSignal) => close([tabs.get().active].filter((i) => i >= 0), t().tab.all, s),
   async reopen(): Promise<Outcome> {
     const before = history.pop();
-    if (!before) return { status: "Done", line: "Nothing has been closed yet." };
+    if (!before) return { status: "Done", line: t().tab.fresh };
     const now = tabs.get().open;
     await reveal("tabs");
     restore(before);
-    return { status: "Done", line: `${before.length - now.length} back. ${before.length} open.`, undo: () => restore(now) };
+    return { status: "Done", line: t().tab.back(before.length - now.length, before.length), undo: () => restore(now) };
   },
   async open(): Promise<Outcome> {
     const before = tabs.get().open;
     await reveal("tabs");
-    const t = { id: nextId++, title: "New Tab", site: "web" };
-    tabs.set({ open: [...before, t], active: t.id });
-    return { status: "Done", line: `${before.length + 1} tabs now.`, undo: () => restore(before) };
+    const x = { id: nextId++, title: "New Tab", ru: "Новая вкладка", site: "web" };
+    tabs.set({ open: [...before, x], active: x.id });
+    return { status: "Done", line: t().tab.now(before.length + 1), undo: () => restore(before) };
   },
   step(d: 1 | -1): Outcome {
     const { open, active } = tabs.get();
-    if (!open.length) return { status: "Done", line: "There are no tabs." };
-    const t = open[(open.findIndex((x) => x.id === active) + d + open.length) % open.length];
-    activate(t.id);
-    return { status: "Done", line: `On “${t.title}”.` };
+    if (!open.length) return { status: "Done", line: t().tab.empty };
+    const next = open[(open.findIndex((x) => x.id === active) + d + open.length) % open.length];
+    activate(next.id);
+    return { status: "Done", line: t().tab.on(titleOf(next)) };
   },
   list(): Outcome {
     const { open } = tabs.get();
     const yt = open.filter((t) => t.site === "youtube").length;
-    return { status: "Done", line: `${open.length} open, ${yt} of them YouTube.` };
+    return { status: "Done", line: t().tab.list(open.length, yt) };
   },
 };

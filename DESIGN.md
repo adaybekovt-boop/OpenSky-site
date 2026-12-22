@@ -25,7 +25,18 @@ Everything else is a plain line of text straight on the sky, two sentences at mo
 5. **It is either on the page or in the tab.** Switch away and it sits in the tab icon. Come back and it drops in from above.
 6. **The type makes room for it.** Headlines are set again every frame around the cursor's outline.
 
+7. **The page is a jacket.** A zipper with a pom-pom hangs from the top edge. Pull it down and the page opens like a coat, with the same page in the other language underneath. Let go in the first third and it closes again. Press it, or say "по-русски", and the cursor pulls it for you.
+8. **It races you.** "Race me": 21 tabs, two cursors, both closing them at once. It slows down when it is ahead and hurries when it is behind, so a quick hand wins by one or two.
+
 2 to 5 are never explained on the page beyond the words on their buttons. 4 and 5 are not mentioned at all.
+
+## Two languages
+
+- Every word is in `src/data/copy.en.ts` or `src/data/copy.ru.ts`, and both have the same shape. Russian is written, not translated: polite "вы", short sentences.
+- What a command would do on a Mac is the app's own Russian name for it, so nothing is claimed that the app does not say.
+- The page starts in the language in the address (`?ru`, `?en`), then the one you chose last time, then your browser's.
+- Typing in the other language works. Russian typed on the English page turns the page. A command typed on the wrong keyboard layout ("uhjvxt" for "громче") is read as what the keys meant.
+- The zipper while open: a still copy of the visible page lies on top of the live one, and a wedge is cut out of it (`src/agent/zip.ts`). It is gone as soon as the zipper is.
 
 ## Color tokens
 
@@ -77,7 +88,7 @@ Each one opens with a single big sentence about what the app does for you. Read 
 |---|---|---|
 | Top | OpenSky is a Mac app. Say what you want and the fluffy one does it. The other one stays yours. | headline and cursor |
 | Say | Press ⌥ Space and say it however you like. | one toy, one capsule, an arrow for the next |
-| Tabs | It does the chore. You keep working. | a heap of tabs you can keep clicking while it clears them |
+| Tabs | It does the chore. You keep working. | a heap of tabs you can keep clicking while it clears them, or race it for |
 | Yours | The other cursor stays yours. Draw it. | an outline and sky |
 | Out | It works in your other apps too. | a plush window with the cursor in it. Desktop only |
 | Stop | It asks before it deletes anything. And you can stop it halfway. | the sentence it eats, a very large button |
@@ -101,6 +112,7 @@ No 3D library, no animation library, no scroll library. The browser scrolls; the
 - [x] asks first, declined, stopped halfway, undone
 - [x] pop-up blocked
 - [x] scripts fail: the page shows itself after 8 seconds
-- [x] no WebGL: the app icon stands in, drawings become felt
+- [x] no WebGL: the app icon stands in, drawings become felt, the zipper opens by itself
+- [x] reduced motion: the language changes at once
 - [x] touch: press "draw" first, so a finger on the sky scrolls until you ask it not to
 - [x] 390 px without sideways scroll, `:focus-visible`, `prefers-reduced-motion`

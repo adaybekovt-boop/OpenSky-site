@@ -3,6 +3,7 @@
 import { agent, report } from "@/agent/agent";
 import { borrow, site, wait } from "@/build/builder";
 import { brain } from "@/creature/brain";
+import { t } from "@/lib/lang";
 import { play } from "@/lib/sound";
 import { shapeOf, STROKE, type P } from "./shape";
 import { drawn } from "./store";
@@ -58,5 +59,5 @@ export async function sew(line: P[]) {
   void brain.goHome();
   sewing = false;
   if (before?.src) URL.revokeObjectURL(before.src);
-  report({ status: "Done", line: "That one is yours.", undo: () => { drawn.set({ toy: null }); if (src) URL.revokeObjectURL(src); } }, "a cursor for you");
+  report({ status: "Done", line: t().yours.done, undo: () => { drawn.set({ toy: null }); if (src) URL.revokeObjectURL(src); } }, t().yours.said);
 }

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#5cbdf8" };
 
 // The sky has to be right before the first paint, so this runs ahead of the page.
-const firstLight = `(function(){var s=${JSON.stringify(SKY.map((_, h) => css(h)))},n=${JSON.stringify(SKY.map((_, h) => isNight(h)))},h=new Date().getHours(),r=document.documentElement;r.style.setProperty("--sky",s[h]);r.dataset.night=n[h];r.classList.add("js");if(!/\\/window\\/?$/.test(location.pathname))r.dataset.blank="";setTimeout(function(){if(!window.__up){r.classList.remove("js");delete r.dataset.blank}},8000)})()`;
+const firstLight = `(function(){var s=${JSON.stringify(SKY.map((_, h) => css(h)))},n=${JSON.stringify(SKY.map((_, h) => isNight(h)))},h=new Date().getHours(),r=document.documentElement;r.style.setProperty("--sky",s[h]);r.dataset.night=n[h];try{var q=(location.search.match(/^\\?(ru|en)\\b/)||[])[1]||localStorage.getItem("lang")}catch(e){}q=q||(/^ru/i.test(navigator.language)?"ru":"en");if(q==="ru"){r.lang="ru";var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.href=${JSON.stringify(asset("/fonts/flex-cyrillic.woff2"))};document.head.appendChild(l)}r.classList.add("js");if(!/\\/window\\/?$/.test(location.pathname))r.dataset.blank="";setTimeout(function(){if(!window.__up){r.classList.remove("js");delete r.dataset.blank;r.lang="en"}},8000)})()`;
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

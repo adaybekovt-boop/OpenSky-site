@@ -5,7 +5,7 @@ import { literalCount, parsePattern, runPattern, Utterance, type Binding, type L
 import { SlotResolver, type App, type SlotSpec, type Tables } from "./slots";
 
 export type Step = { op: string; args?: Record<string, string>; when?: string; foreach?: string };
-export type Command = { id: string; cat: string; risk?: string; prio?: number; slots?: Record<string, SlotSpec>; phrases: string[]; steps: Step[] };
+export type Command = { id: string; title: string; cat: string; risk?: string; prio?: number; slots?: Record<string, SlotSpec>; phrases: string[]; steps: Step[] };
 export type LibraryData = { commands: Command[]; tables: Tables; apps: App[] };
 export type Match = { command: Command; bindings: Record<string, Binding>; score: number; literals: number; pattern: string };
 

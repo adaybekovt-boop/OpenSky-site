@@ -121,6 +121,28 @@ button.toy:active .plush { scale: 1.08 0.86; }
 .get:active { scale: 0.96; }
 .get-hero { display: none; }
 
+/* --- the zipper: the other language is under the page --- */
+.zip { position: fixed; z-index: 17; top: 0; left: calc((150vw + min(23vw, 270px) - var(--side) - 205px) / 2); width: 58px; margin-left: -29px; height: 92px; touch-action: none; cursor: grab; }
+.zip > svg { position: absolute; left: 9px; top: -6px; width: 40px; height: 40px; overflow: visible; }
+.zip-teeth { stroke: var(--ink); stroke-width: 12; stroke-dasharray: 3.5 3; }
+.zip-body, .zip-loop { fill: #c7ccd8; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.zip-loop { fill: none; stroke: #9aa3b5; stroke-width: 4; }
+.pom { position: absolute; left: -3px; top: 26px; width: 64px; transform-origin: 50% -4px; rotate: calc(var(--swing, 0deg) + var(--sway, 0deg) * 1.4); transition: rotate 140ms ease-out; }
+.pom .plush { filter: drop-shadow(0 3px 4px rgb(10 8 20 / 0.28)); }
+.pom b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 19px; font-weight: 900; font-stretch: 90%; line-height: 1; color: var(--ink); }
+.zip:hover .pom { animation: swing 0.7s ease-in-out; }
+.zip:active { cursor: grabbing; }
+@keyframes swing { 20% { rotate: 17deg; } 45% { rotate: -13deg; } 70% { rotate: 7deg; } 88% { rotate: -3deg; } }
+.ghost { position: fixed; inset: 0; z-index: 13; overflow: clip; contain: strict; background: var(--sky); pointer-events: none; }
+.ghost *, .ghost *::before { animation: none !important; transition: none !important; }
+.ghost .packet { display: none; }
+.seam { position: fixed; inset: 0; z-index: 14; width: 100%; height: 100%; pointer-events: none; display: none; }
+:root[data-zip] .seam { display: block; }
+.seam path { fill: none; stroke-linejoin: round; }
+.seam .shade { stroke: rgb(10 8 20 / 0.16); stroke-width: 34; translate: 0 5px; }
+.seam .tape { stroke: var(--paper); stroke-width: 20; }
+.seam .teeth { stroke: var(--ink); stroke-width: 12; stroke-dasharray: 5 4.5; }
+
 .pill {
   position: fixed; top: 14px; left: 50%; translate: -50% 0; z-index: 30; width: min(46vw, 540px); background: var(--paper); color: var(--ink);
   border-radius: 28px; box-shadow: 0 0 0 1px rgb(10 8 20 / 0.07), 0 10px 30px rgb(10 8 20 / 0.2); font-size: 20px; line-height: 1.25; animation: drop 0.5s var(--slap);
@@ -173,6 +195,7 @@ section + section { margin-top: clamp(150px, 38vh, 420px); }
 
 .hero { height: 100vh; height: 100dvh; min-height: 560px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: clamp(18px, 3.4vh, 40px); }
 .what { margin-top: clamp(18px, 3.2vh, 34px); max-width: 25em; }
+:root[lang="ru"] .what { margin-top: clamp(26px, 4.6vh, 48px); } /* Д and Ц stand on legs */
 .perch-hero { width: min(27vw, 47vh); left: 61%; top: 0; translate: 0 -66%; }
 
 .say { height: 100vh; min-height: 620px; }
@@ -203,11 +226,19 @@ section + section { margin-top: clamp(150px, 38vh, 420px); }
 
 .tabs .desk { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(20px, 5vw, 100px); align-items: center; }
 .tabs-side { display: flex; flex-direction: column; align-items: flex-start; gap: 34px; position: relative; z-index: 2; }
-.perch-tabs { width: min(15vw, 26vh); left: 20%; top: calc(100% + 5vh); }
+.tabs-do { display: flex; flex-wrap: wrap; gap: 18px; transition: opacity 160ms linear; }
+[data-race="ready"] .tabs-do, [data-race="on"] .tabs-do { opacity: 0; pointer-events: none; }
+.tabs-side:not([data-race="off"]) .tell span { visibility: hidden; }
+.score { position: absolute; left: 0; top: 0; white-space: nowrap; transition: translate 260ms var(--slap); color: var(--fg); display: flex; align-items: flex-start; gap: 0.12em; font-size: clamp(5.4rem, 11vw, 13rem); line-height: 0.84; font-weight: 900; font-variant-numeric: tabular-nums; }
+.score > span { display: grid; justify-items: center; min-width: 1.1em; }
+.score b { font-weight: inherit; animation: slap 0.24s var(--slap); }
+.score small { font-size: 1.5rem; font-weight: 700; letter-spacing: 0; line-height: 1.5; }
+.score i { font-style: normal; }
+.perch-tabs { width: min(15vw, 26vh); left: 20%; top: calc(100% + 4vh); }
 .pile { position: relative; height: clamp(440px, 78vh, 860px); }
 .pile-in { position: absolute; inset: 6px 254px 60px 6px; }
 .under { position: absolute; left: 50%; top: 50%; width: min(30vw, 46vh); translate: -50% -50%; }
-.tab { position: absolute; display: flex; align-items: center; gap: 10px; width: 250px; height: 54px; padding: 0 16px 0 12px; border-radius: 16px 16px 5px 5px; color: var(--ink); font-size: 18px; font-weight: 640; font-stretch: 88%; box-shadow: 0 0 0 3px var(--paper), var(--under); }
+.tab { touch-action: manipulation; position: absolute; display: flex; align-items: center; gap: 10px; width: 250px; height: 54px; padding: 0 16px 0 12px; border-radius: 16px 16px 5px 5px; color: var(--ink); font-size: 18px; font-weight: 640; font-stretch: 88%; box-shadow: 0 0 0 3px var(--paper), var(--under); }
 .tab svg { width: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab[aria-pressed="true"] { z-index: 2; outline: 4px solid var(--tap); outline-offset: 3px; }
@@ -303,6 +334,7 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
   .bar .get { display: none; }
   .bar { top: 72px; height: 46px; }
   .pill { width: min(560px, 100% - 24px); }
+  .zip { left: calc(75vw + 140px); }
   .get-hero { display: block; width: fit-content; margin-top: 24px; font-size: 1.2rem; padding: 14px 26px 16px; }
 }
 /* Upright screens stack. Wide ones keep the sentence and its picture side by side, however small. */
@@ -316,6 +348,8 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
   .perch-say { width: 24vw; left: auto; right: 5vw; top: auto; bottom: 0; }
   .tabs .desk, .stop { grid-template-columns: minmax(0, 1fr); }
   .perch-tabs { width: 24vw; left: auto; right: 0; top: auto; bottom: -4vw; }
+  .score { translate: 0 118px; }
+  [data-race="over"] .tabs-do { translate: 0 130px; }
   .pile { height: 118vw; max-height: 820px; }
   .pile-in { inset: 0 176px 44px 6px; }
   .tab { width: 172px; height: 42px; font-size: 15px; }
@@ -342,6 +376,8 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
   .perch-get { width: min(46vw, 30vh); left: 52%; }
   .steps { grid-template-columns: minmax(0, 1fr); margin-top: 110px; }
 }
+/* The capsule takes the whole width here, so the zipper hangs below it and stays with the top of the page. */
+@media (max-width: 720px) { .zip { position: absolute; left: auto; right: 14px; margin: 0; top: 66px; z-index: 12; } }
 /* A phone has no second window to walk into. */
 @media (max-width: 760px), (hover: none) { .out { display: none; } }
 @media (hover: none) {

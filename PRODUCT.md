@@ -27,7 +27,7 @@ Boss the cursor around. Everything else (what it knows, how to stop it, what lea
 
 ## Local / cultural context
 
-The app's interface is in Russian; this site is in English. Russian phrases stay Russian on the page, glossed, because that is what the phrasebook really contains. No flags, no "international" neutrality.
+The app's interface is in Russian; this site is in both, and starts in the one the visitor's browser speaks. A phrase in the other language stays in it, glossed, because the phrasebook really contains both. No flags, no "international" neutrality.
 
 ## Anti-references
 

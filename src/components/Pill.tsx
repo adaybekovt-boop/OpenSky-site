@@ -4,12 +4,11 @@ import { agent, loadBook, reply, say, stop, undo } from "@/agent/agent";
 import { mess } from "@/build/loose";
 import { site } from "@/build/builder";
 import { brain } from "@/creature/brain";
+import { useT } from "@/lib/lang";
 import { useStore } from "@/lib/store";
 
-const IDEAS = ["louder", "dark mode", "open a window", "take a screenshot", "close duplicate tabs"];
-
 /** Types suggestions into the empty field, one after another, until you use it. */
-function useGhost(on: boolean) {
+function useGhost(on: boolean, IDEAS: string[]) {
   const [s, set] = useState({ i: 0, n: IDEAS[0].length });
   useEffect(() => {
     if (!on || brain.reduced) return;
@@ -24,7 +23,7 @@ function useGhost(on: boolean) {
       t = setTimeout(step, hold ? 2400 : 38);
     }, 600);
     return () => clearTimeout(t);
-  }, [on]);
+  }, [on, IDEAS]);
   return { shown: IDEAS[s.i].slice(0, s.n), whole: IDEAS[s.i] };
 }
 
@@ -33,6 +32,7 @@ export function Pill() {
   const messy = useStore(mess, (m) => m.count);
   const live = useStore(site, (x) => x.phase === "live");
   const [text, setText] = useState("");
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const [mac, setMac] = useState(true);
@@ -40,7 +40,7 @@ export function Pill() {
   const question = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const field = s.phase === "idle" || s.phase === "answered" || s.phase === "asking";
-  const ghost = useGhost(field && !text && !open && live);
+  const ghost = useGhost(field && !text && !open && live, t.pill.ideas);
 
   useEffect(() => {
     setMac(/Mac|iPhone|iPad/.test(navigator.platform));
@@ -81,13 +81,13 @@ export function Pill() {
     return () => removeEventListener("pointerdown", away);
   }, []);
 
-  const send = (t: string) => {
+  const send = (said: string, typed = false) => {
     setOpen(false);
     setText("");
     input.current?.blur();
-    void say(t);
+    void say(said, typed);
   };
-  const submit = (e: FormEvent) => { e.preventDefault(); send(text.trim() || ghost.whole); };
+  const submit = (e: FormEvent) => { e.preventDefault(); send(text.trim() || ghost.whole, !!text.trim()); };
   const last = s.last;
   const answer = s.phase === "answered" && last && !quiet && !open;
 
@@ -95,17 +95,17 @@ export function Pill() {
     <div className="pill" ref={boxRef} data-phase={s.phase}>
       {field ? (
         <form className="pill-row" onSubmit={submit} role="search">
-          <label className="sr" htmlFor="command">Command</label>
+          <label className="sr" htmlFor="command">{t.pill.field}</label>
           <input
             id="command" ref={input} value={text} autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go" maxLength={200}
-            placeholder={open ? "Tell it what to do" : `Try “${ghost.shown}”`}
+            placeholder={open ? t.pill.hint : t.pill.tries(ghost.shown)}
             onChange={(e) => setText(e.target.value)}
             onFocus={() => { setOpen(true); void loadBook().catch(() => {}); const r = input.current!.getBoundingClientRect(); brain.lookAt({ x: r.left + r.width / 2, y: r.bottom }); }}
             onBlur={() => brain.lookAt(null)}
             onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); input.current?.blur(); } }}
           />
           {!text && <kbd>{mac ? "⌥ Space" : "/"}</kbd>}
-          <button type="submit" className="pill-end" aria-label={text ? "Do it" : `Try: ${ghost.whole}`}>
+          <button type="submit" className="pill-end" aria-label={text ? t.pill.go : t.pill.goGhost(ghost.whole)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.500 12 5.500l6 6" /></svg>
           </button>
         </form>
@@ -114,15 +114,15 @@ export function Pill() {
           {s.phase === "running" && <span className="spin" aria-hidden="true" />}
           <p className="pill-said">{s.said}{s.phase === "typing" && <span className="caret" />}</p>
           {s.phase === "running"
-            ? <button type="button" className="pill-end pill-stop" onClick={stop} aria-label="Stop" />
+            ? <button type="button" className="pill-end pill-stop" onClick={stop} aria-label={t.pill.stop} />
             : <span className="pill-end" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.500 12 5.500l6 6" /></svg></span>}
         </div>
       )}
       {open && field && s.phase !== "asking" && !text && (
-        <ul className="ideas">{IDEAS.map((t) => <li key={t}><button type="button" onClick={() => send(t)}>{t}</button></li>)}</ul>
+        <ul className="ideas">{t.pill.ideas.map((s) => <li key={s}><button type="button" onClick={() => send(s)}>{s}</button></li>)}</ul>
       )}
       {s.phase === "asking" && (
-        <div className="ask" ref={question} tabIndex={-1} role="alertdialog" aria-label="Confirm" aria-describedby="question">
+        <div className="ask" ref={question} tabIndex={-1} role="alertdialog" aria-label={t.pill.confirm} aria-describedby="question">
           <p id="question">{s.ask}</p>
           {s.no && <button type="button" onClick={() => reply(false)}>{s.no}</button>}
           <button type="button" className="yes" onClick={() => reply(true)}>{s.yes}</button>
@@ -131,13 +131,13 @@ export function Pill() {
       <div role="status" aria-live="polite">
         {answer && (
           <div className="answer">
-            <p><b>{last.undone ? "Undone" : last.status}</b> {!last.undone && last.line}</p>
-            {last.undo && !last.undone && <button type="button" onClick={() => undo(last)}>Undo</button>}
+            <p><b>{last.undone ? t.pill.undone : t.status[last.status]}</b> {!last.undone && last.line}</p>
+            {last.undo && !last.undone && <button type="button" onClick={() => undo(last)}>{t.pill.undo}</button>}
           </div>
         )}
       </div>
       {s.timer && <Countdown end={s.timer.end} label={s.timer.label} />}
-      {messy > 0 && field && live && s.phase !== "asking" && <button type="button" className="cap tidy" onClick={() => send("tidy up")}>tidy up</button>}
+      {messy > 0 && field && live && s.phase !== "asking" && <button type="button" className="cap tidy" onClick={() => send(t.pill.tidy)}>{t.pill.tidy}</button>}
     </div>
   );
 }

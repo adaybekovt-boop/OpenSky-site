@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const out = process.env.PLUSH_OUT ?? join(root, "public/toys");
 const index = process.env.PLUSH_OUT ? join(out, "toys.json") : join(root, "src/data/toys.json");
-const SIZE = { stop: 1200, house: 900, cloud: 720, folder: 520, space: 760, option: 420, duck: 560, window: 900, speaker: 800, wave1: 800, wave2: 800 };
+const SIZE = { stop: 1200, house: 900, cloud: 720, folder: 520, space: 760, option: 420, duck: 560, window: 900, speaker: 800, wave1: 800, wave2: 800, pom: 200 };
 // The big ones are mostly noise: past this nobody sees the difference, only waits for it.
 const QUALITY = { stop: 58, house: 68, window: 62, speaker: 72, cloud: 72, space: 72 };
 mkdirSync(out, { recursive: true });

@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useLayoutEffect, useEffect, useRef, type CSSProperties, type ElementType } from "react";
+import { useLang } from "@/lib/lang";
 import { mountHead } from "./engine";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -22,13 +23,14 @@ type Props = {
 export function Shout({ as: Tag = "h2", rows, tall, height = [0.5, 0.42], minSide = 0.24, className = "" }: Props) {
   const wide = useRef<HTMLSpanElement>(null);
   const high = useRef<HTMLSpanElement>(null);
+  const now = useLang();
   useIso(() => {
     const opt = { height: () => innerHeight * (innerWidth > innerHeight ? height[0] : height[1]), minSide };
     const offs = [wide.current && mountHead(wide.current, { ...opt, narrowest: 122 }), high.current && mountHead(high.current, { ...opt, narrowest: 64 })];
     return () => offs.forEach((f) => f && f());
-  }, []);
+  }, [now]);
   const set = (r: string[], ref: typeof wide, cls: string) => (
-    <span className={`shout-set ${cls}`} ref={ref} aria-hidden="true">
+    <span key={cls + now} className={`shout-set ${cls}`} ref={ref} aria-hidden="true">
       {r.map((row, i) => (
         <span data-row key={i}>
           {[...row].map((ch, j) => (

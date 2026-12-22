@@ -14,7 +14,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".json") && !f.star
   if (f === "tables.json") tables = { ...d, sites: [...(d.sites ?? []), ...(tables.sites ?? [])] };
   else if (f === "sites.json") tables.sites = [...(tables.sites ?? []), ...d.sites];
   else for (const c of d.commands)
-    commands.push({ id: c.id, cat: c.category, risk: c.risk, prio: c.priority, slots: c.slots, phrases: c.phrases, steps: c.steps.map(({ op, args, when, foreach }) => ({ op, args, when, foreach })) });
+    commands.push({ id: c.id, title: c.title, cat: c.category, risk: c.risk, prio: c.priority, slots: c.slots, phrases: c.phrases, steps: c.steps.map(({ op, args, when, foreach }) => ({ op, args, when, foreach })) });
 }
 tables.sites ??= read("sites.json").sites;
 

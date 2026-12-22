@@ -1,15 +1,18 @@
+"use client";
 import { DOWNLOAD } from "@/data/links";
+import { useT } from "@/lib/lang";
 import { Shout } from "@/type/Shout";
 
 export function Hero() {
+  const t = useT();
   return (
     <section id="top" className="hero">
       <div className="arena">
-        <Shout as="h1" rows={["YOUR MAC HAS", "TWO CURSORS"]} tall={["YOUR MAC", "HAS TWO", "CURSORS"]} height={[0.3, 0.3]} />
+        <Shout as="h1" rows={t.hero.wide} tall={t.hero.tall} height={[0.3, 0.3]} />
         <span className="perch perch-hero" data-perch />
       </div>
-      <p className="line what" data-build="stick">OpenSky is a Mac app. Say what you want and the fluffy one does it. The other one stays yours.</p>
-      <a className="get get-hero" href={DOWNLOAD} data-build="stick">Download for Mac</a>
+      <p className="line what" data-build="stick">{t.hero.what}</p>
+      <a className="get get-hero" href={DOWNLOAD} data-build="stick">{t.download}</a>
     </section>
   );
 }

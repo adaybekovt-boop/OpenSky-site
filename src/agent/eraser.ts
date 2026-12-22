@@ -1,6 +1,7 @@
 "use client";
 import { brain } from "@/creature/brain";
 import { createStore } from "@/lib/store";
+import { t } from "@/lib/lang";
 import { reveal } from "@/lib/scroll";
 import type { Outcome } from "./agent";
 
@@ -19,7 +20,7 @@ export async function erase(signal: AbortSignal): Promise<Outcome> {
   const all = page.letters;
   const total = all.length;
   const start = eraser.get().left < 0 ? total : eraser.get().left;
-  if (!start) return { status: "Done", line: "That text is already gone." };
+  if (!start) return { status: "Done", line: t().eatGone };
   await reveal("stop");
   const undo = () => show(start);
   let left = start;
@@ -39,6 +40,6 @@ export async function erase(signal: AbortSignal): Promise<Outcome> {
     };
     step();
   });
-  if (left > 0) return { status: "Partly done", line: `Ate ${start - left} of ${start} letters before you stopped it.`, undo };
-  return { status: "Done", line: `All ${start} letters gone.`, undo };
+  if (left > 0) return { status: "Partly done", line: t().eatPart(start - left, start), undo };
+  return { status: "Done", line: t().eatAll(start), undo };
 }
