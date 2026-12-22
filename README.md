@@ -13,7 +13,9 @@ npm run dev
 
 ## Publish it
 
-Settings, Pages, Source: GitHub Actions. After that every push to `main` publishes through `.github/workflows/pages.yml`.
+**Cloudflare Workers.** Build command `npm run build`, deploy command `npx wrangler deploy`. `wrangler.jsonc` points it at `out/`. Set the build variable `NEXT_PUBLIC_SITE_URL` to the site's address so link previews find their image.
+
+**GitHub Pages.** Settings, Pages, Source: GitHub Actions. After that every push to `main` publishes through `.github/workflows/pages.yml`.
 
 ## Keep it in step with the app
 
