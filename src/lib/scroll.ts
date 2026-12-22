@@ -1,12 +1,8 @@
-import type Lenis from "lenis";
-
-export const scroller: { lenis: Lenis | null } = { lenis: null };
+import { brain } from "@/creature/brain";
 
 export function scrollTo(target: Element | number, offset = 0) {
-  const l = scroller.lenis;
-  if (l) l.scrollTo(target as HTMLElement | number, { offset, duration: 0.9 });
-  else if (typeof target === "number") window.scrollTo({ top: target });
-  else target.scrollIntoView();
+  const top = typeof target === "number" ? target : target.getBoundingClientRect().top + scrollY;
+  window.scrollTo({ top: top + offset, behavior: brain.reduced ? "instant" : "smooth" });
 }
 
 /** Brings an element into view if it is not already, and waits for the page to settle. */

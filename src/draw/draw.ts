@@ -17,12 +17,12 @@ let fur: Promise<Plush> | null = null;
 // @ts-expect-error a plain script: it leaves `plush` on window
 export const warm = () => (fur ??= import("@/plush/fur.js").then(() => (window as unknown as { plush: Plush }).plush));
 
-const NOT_SKY = "a,button,input,label,p,figure,footer,[data-loose],.pill,.hud";
-/** Whether a press here starts a drawing. A finger scrolls, so it draws only on the part of the sky set aside for it. */
+const NOT_SKY = "a,button,input,label,p,h2,footer,[data-loose],.pill,.hud";
+/** Whether a press here starts a drawing. A finger scrolls, so it draws only after "draw" was pressed, on the sky set aside for it. */
 export function canDraw(e: PointerEvent): boolean {
   const el = e.target as Element;
   if (e.button || sewing || !el.closest || site.get().phase !== "live" || agent.get().phase === "running" || agent.get().phase === "asking") return false;
-  if (e.pointerType === "touch") return !!el.closest(".pad");
+  if (e.pointerType === "touch") return drawn.get().armed && !!el.closest(".pad");
   return !el.closest(NOT_SKY) && !brain.hit(e.clientX, e.clientY);
 }
 
@@ -52,7 +52,7 @@ export async function sew(line: P[]) {
   void play("sticker");
   drawn.set({ toy: { ...drawn.get().toy!, src }, state: "plush" });
   await wait(brain.reduced ? 0 : 620);
-  drawn.set({ state: "held" });
+  drawn.set({ state: "held", armed: false });
   brain.mood = "awake";
   borrow(false);
   void brain.goHome();

@@ -31,7 +31,7 @@ export function Tabs() {
     <section id="tabs" className="tabs">
       <div className="desk">
         <div className="tabs-side">
-          <h2 className="line" data-build="stick">It never grabs your pointer. Keep clicking.</h2>
+          <h2 className="tell" data-build="stick">It does the chore. You keep working.</h2>
           {open.length ? <Cap key="close" className="cap-big" tilt={-2}>close all tabs</Cap> : <Cap key="open" className="cap-big" tilt={2}>reopen closed tab</Cap>}
           <span className="perch perch-tabs" data-perch />
         </div>

@@ -30,6 +30,10 @@ export function Say() {
   const press = (el: HTMLElement) => { send(el, text.toLowerCase().replaceAll("’", "'")); setTimeout(() => setN((v) => v + 1), 900); };
   return (
     <section id="say" className="say">
+      <div className="say-side">
+        <h2 className="tell" data-build="stick">Press ⌥ Space and say it however you like.</h2>
+        <p className="line line-s" data-build="stick">{facts.sentences.toLocaleString("en-US")} ways to ask. No AI model needed.</p>
+      </div>
       <Toy key={toy} name={toy} aria={text} onPress={() => { const c = document.querySelector<HTMLElement>(".say-cap"); if (c) press(c); }} tilt={-5} className="say-toy" />
       <div className="say-row">
         <button type="button" className="cap say-cap" lang={en ? "ru" : undefined} data-build="stick" onClick={(e) => press(e.currentTarget)}>{text}{en && <small lang="en">{en}</small>}</button>
@@ -37,7 +41,6 @@ export function Say() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>
-      <h2 className="line say-line" data-build="stick">{facts.sentences.toLocaleString("en-US")} ways to ask. No AI model needed.</h2>
       <span className="perch perch-say" data-perch />
     </section>
   );

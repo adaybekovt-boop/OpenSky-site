@@ -1,46 +1,98 @@
 "use client";
-// The one WebGL canvas. It draws when the stage tells it to and never on its own.
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import * as THREE from "three";
+// A canvas just big enough for the cursor. It lies on the page, not on the window, so scrolling carries it along for free.
+import { useEffect, useRef } from "react";
 import { drawn } from "@/draw/store";
+import { asset } from "@/lib/asset";
 import { isNight, srgb } from "@/lib/sky";
 import { world } from "@/lib/world";
-import { Body } from "./body";
 import { brain } from "./brain";
+import { Painter, SIDE, type Look } from "./paint";
 import { stage } from "./stage";
 
-function Animal() {
-  const { advance, camera, size, gl, setDpr } = useThree();
-  const body = useMemo(() => new Body(), []);
-  const sky = useMemo(() => new THREE.Color(), []);
-  const pace = useRef({ last: 0, sum: 0, n: 0, dpr: 0 });
+const SHARP = 800; // pixels to a unit in the picture of the coat: more than that is wasted
+const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
-  useLayoutEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    cam.fov = 20;
-    cam.position.set(0, 0, size.height / 2 / Math.tan((10 * Math.PI) / 180));
-    cam.near = 10;
-    cam.far = cam.position.z * 2;
-    cam.updateProjectionMatrix();
-    const dpr = Math.min(devicePixelRatio, 1.75, Math.sqrt(3.6e6 / (size.width * size.height)));
-    pace.current.dpr = dpr;
-    setDpr(dpr);
-  }, [camera, size, setDpr]);
+export default function Creature() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const still = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    stage.draw = (t) => advance(t);
+    const el = canvas.current!;
+    let paint: Painter | null = null;
+    let gone = false;
+    let side = 0;
+    let sharp = 1;
+    let shown = true;
+    // A slow machine gets fewer pixels, not fewer frames.
+    let fine = 1;
+    let sum = 0;
+    let n = 0;
+    const pace = () => {
+      if (stage.ms > 400) return;
+      sum += stage.ms;
+      if (++n < 24) return;
+      if (sum / n > 40 && fine > 0.4) fine = Math.max(0.4, fine * 0.75);
+      sum = n = 0;
+    };
+    let look: Look & { hour: number } = { hour: -1, sky: [0, 0, 0], night: false };
+    const coat = new Image();
+    coat.src = asset("/fur.webp");
+
+    const draw = () => {
+      const b = brain;
+      const on = b.ready && b.size > 4;
+      if (on !== shown) el.style.visibility = (shown = on) ? "" : "hidden";
+      if (!paint || !on) return;
+      pace();
+      const { hour } = world.get();
+      if (look.hour !== hour) look = { hour, sky: srgb(hour).map(linear) as Look["sky"], night: isNight(hour) };
+      const dpr = devicePixelRatio;
+      // Room for the size it is flying to, so the canvas is not made anew on the way.
+      const most = Math.max(b.size, b.aim);
+      const r = Math.min(dpr, 2, SHARP / most) * fine;
+      sharp = r;
+      const want = Math.ceil((SIDE * most * r + 2) / 128) * 128;
+      if (want > side || (want < side * 0.6 && !b.flying)) el.width = el.height = side = want;
+      const box = SIDE * b.size;
+      const px = Math.min(side, Math.ceil(box * r) + 1);
+      // The canvas sits on whole pixels; what is left over moves the drawing instead.
+      const x = b.x + scrollX - px / r / 2;
+      const y = b.y + scrollY + px / r / 2 - side / r;
+      const gx = Math.round(x * dpr) / dpr;
+      const gy = Math.round(y * dpr) / dpr;
+      el.style.transform = `translate3d(${gx}px, ${gy}px, 0) scale(${1 / r})`;
+      paint.draw(px, px / 2 + (x - gx) * r, px / 2 - (y - gy) * r, b.size * r, look);
+    };
+
+    const start = () => {
+      const gl = el.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+      if (!gl) throw new Error("no WebGL");
+      paint = new Painter(gl, coat);
+    };
+    const plain = () => {
+      el.hidden = true;
+      const img = still.current!;
+      img.hidden = false;
+      stage.draw = () => { img.style.transform = `translate(${brain.x + scrollX - 96}px, ${brain.y + scrollY - 96}px) rotate(${-brain.rot}rad) scale(${brain.size / 192})`; };
+    };
+    const lost = (e: Event) => { e.preventDefault(); paint = null; };
+    const back = () => { try { start(); } catch { plain(); } };
+    el.addEventListener("webglcontextlost", lost);
+    el.addEventListener("webglcontextrestored", back);
+    coat.decode().then(() => { if (gone) return; start(); stage.draw = draw; }).catch(() => { if (!gone) plain(); }).finally(() => { if (!gone) brain.ready = true; });
+
     stage.snap = () => {
-      advance(performance.now());
-      const src = gl.domElement;
-      const r = src.width / innerWidth;
-      const side = brain.size * 1.35;
       const out = document.createElement("canvas");
       out.width = out.height = 460;
       const c = out.getContext("2d")!;
       c.fillStyle = `rgb(${srgb(world.get().hour).map((v) => Math.round(v * 255)).join()})`;
       c.fillRect(0, 0, 460, 460);
-      c.drawImage(src, (brain.x - side / 2) * r, (brain.y - side / 2) * r, side * r, side * r, 0, 0, 460, 460);
+      if (paint) {
+        draw();
+        const px = Math.min(side, Math.ceil(SIDE * brain.size * sharp) + 1);
+        const cut = px * (1.35 / SIDE);
+        c.drawImage(el, (px - cut) / 2, side - px + (px - cut) / 2, cut, cut, 0, 0, 460, 460);
+      } else if (still.current) c.drawImage(still.current, 60, 60, 340, 340);
       const { toy, state } = drawn.get();
       const pic = document.querySelector<HTMLImageElement>(".mine img");
       if (toy && pic && state === "held") {
@@ -53,42 +105,18 @@ function Animal() {
       }
       return out.toDataURL("image/webp", 0.9);
     };
-    brain.ready = true;
     return () => {
+      gone = true;
       stage.draw = stage.snap = null;
-      body.dispose();
+      el.removeEventListener("webglcontextlost", lost);
+      el.removeEventListener("webglcontextrestored", back);
     };
-  }, [advance, body, gl]);
+  }, []);
 
-  useFrame(() => {
-    const now = performance.now();
-    const p = pace.current;
-    const dt = now - p.last;
-    p.last = now;
-    // Long frames in a row mean the GPU is behind: thin the coat, then the pixels.
-    if (dt < 900) {
-      p.sum += dt;
-      if (++p.n >= 30 || (p.n > 4 && p.sum > 500)) {
-        const slow = p.sum / p.n;
-        if (slow > 24) {
-          const cut = slow > 60 ? 0.5 : 0.72;
-          if (body.maxShells > 16) body.maxShells = Math.max(16, body.maxShells * cut);
-          else if (p.dpr > 0.75) setDpr((p.dpr = Math.max(0.75, p.dpr * 0.8)));
-        }
-        p.sum = p.n = 0;
-      }
-    }
-    const h = world.get().hour;
-    sky.setRGB(...srgb(h), THREE.SRGBColorSpace);
-    body.update(size.width, size.height, gl.getPixelRatio(), sky, isNight(h));
-  });
-  return <primitive object={body.group} />;
-}
-
-export default function Creature() {
   return (
-    <Canvas flat frameloop="never" resize={{ scroll: false }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      <Animal />
-    </Canvas>
+    <>
+      <canvas ref={canvas} width={1} height={1} />
+      <img ref={still} src={asset("/mark.png")} width={192} height={192} alt="" hidden />
+    </>
   );
 }

@@ -140,12 +140,14 @@ function place(r: Row, a: number, b: number, x0: number, width: number, side: nu
     l.d += (di - l.d) * k;
     l.s += (squeeze - l.s) * k;
     x += advance(chars[i], wght, di) * r.size * squeeze + extra;
-    const look = `${Math.round(wght)}|${Math.round(l.d * 2) / 2}`;
+    const step = Math.round(l.d / 4) * 4;
+    const heavy = Math.round(wght / 20) * 20;
+    const look = `${heavy}|${step}`;
     if (look !== l.shown) {
       l.shown = look;
-      l.el.style.fontVariationSettings = `"wght" ${Math.round(wght)}, "wdth" ${Math.round(l.d * 2) / 2}, "opsz" 144`;
+      l.el.style.fontVariationSettings = `"wght" ${heavy}, "wdth" ${step}, "opsz" 144`;
     }
-    const at = `translate3d(${(l.x + (EDGE / 2) * r.size).toFixed(1)}px, ${(r.top - r.size * 0.131).toFixed(1)}px, 0) scaleX(${l.s.toFixed(3)})`;
+    const at = `translate3d(${(l.x + (EDGE / 2) * r.size).toFixed(1)}px, ${(r.top - r.size * 0.131).toFixed(1)}px, 0) scaleX(${(l.s * advance(chars[i], wght, l.d) / advance(chars[i], heavy, clampD(step))).toFixed(3)})`;
     if (at !== l.at) l.el.style.transform = l.at = at;
   }
 }

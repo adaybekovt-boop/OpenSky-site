@@ -38,7 +38,7 @@ The download link is in `src/data/links.ts`. The size, version and system requir
 | `src/agent` | what each command does to the page |
 | `src/build` | how the cursor puts the page together, and stickers you can drag |
 | `src/draw`, `src/plush` | drawing your own cursor and stuffing it |
-| `src/creature` | the fur, the eyes, the flight curve |
+| `src/creature` | the cursor: where it is (`brain.ts`) and how it is painted (`paint.ts`) |
 | `src/type` | headlines that make room for the animal |
 | `src/data/say.en.ts` | what each command does on a Mac, in English |
 | `DESIGN.md`, `PRODUCT.md` | decisions behind the design |

@@ -26,6 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preload" href={asset("/fonts/flex-latin.woff2")} as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href={asset("/fur.webp")} as="image" />
         <style dangerouslySetInnerHTML={{ __html: `@font-face{font-family:Flex;src:url(${asset("/fonts/flex-latin.woff2")}) format("woff2");font-weight:100 1000;font-stretch:25% 151%;font-display:swap;unicode-range:U+0000-03FF,U+2000-22FF}@font-face{font-family:Flex;src:url(${asset("/fonts/flex-cyrillic.woff2")}) format("woff2");font-weight:100 1000;font-stretch:25% 151%;font-display:swap;unicode-range:U+0400-052F}` }} />
         <script dangerouslySetInnerHTML={{ __html: firstLight }} />
       </head>

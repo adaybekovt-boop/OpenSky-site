@@ -8,7 +8,7 @@ import { evaluate, formatNumber } from "@/grammar/math";
 import { formatDuration } from "@/grammar/slots";
 import type { Binding } from "@/grammar/pattern";
 import { asset } from "@/lib/asset";
-import { scroller, scrollTo } from "@/lib/scroll";
+import { scrollTo } from "@/lib/scroll";
 import { play } from "@/lib/sound";
 import { createStore } from "@/lib/store";
 import { isNight } from "@/lib/sky";
@@ -47,7 +47,8 @@ export function loadBook(): Promise<Library> {
     agent.set({ book: "loading" });
     book = fetch(asset("/library.json"))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((d) => { const l = new Library(d); agent.set({ book: "ready" }); return l; })
+      .then((d) => Library.open(d))
+      .then((l) => { agent.set({ book: "ready" }); return l; })
       .catch((e) => { book = null; agent.set({ book: "failed" }); throw e; });
   }
   return book;
@@ -124,8 +125,7 @@ export async function intro() {
   const undo = async () => {
     run.abort();
     const again = (run = new AbortController());
-    window.scrollTo(0, 0);
-    scroller.lenis?.scrollTo(0, { immediate: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
     forget();
     brain.mood = "puzzled";
     await tear();
@@ -270,7 +270,7 @@ function scroll(to: number, line: string): Outcome {
   scrollTo(to);
   return done(line, () => scrollTo(y));
 }
-const bottom = () => scroller.lenis?.limit ?? document.documentElement.scrollHeight - innerHeight;
+const bottom = () => document.documentElement.scrollHeight - innerHeight;
 
 async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome> {
   const id = m.command.id;

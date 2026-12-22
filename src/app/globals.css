@@ -29,7 +29,7 @@ html {
   overflow-x: clip;
 }
 :root[data-blank] { background: #fff; }
-body { overflow-x: clip; }
+body { position: relative; overflow-x: clip; }
 ul, ol { list-style: none; }
 a { color: inherit; }
 img, svg { display: block; }
@@ -40,8 +40,11 @@ button { cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: tran
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* --- layers --- */
-.stage { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
-.stage img { position: absolute; left: 0; top: 0; transform-origin: 96px 96px; }
+.stage { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: clip; }
+.stage canvas, .stage img { position: absolute; left: 0; top: 0; }
+.stage [hidden] { display: none; }
+.stage canvas { transform-origin: 0 0; will-change: transform; }
+.stage-far { position: fixed; }
 .dimmer, .flash { position: fixed; inset: 0; z-index: 40; background: #000; pointer-events: none; }
 .flash { background: #fff; opacity: 0; }
 .flood { position: fixed; inset: 0; z-index: -1; background: var(--sky); opacity: 0; pointer-events: none; }
@@ -51,7 +54,7 @@ button { cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: tran
 .marquee i:nth-child(2) { right: -6px; top: -6px; }
 .marquee i:nth-child(3) { left: -6px; bottom: -6px; }
 .marquee i:nth-child(4) { right: -6px; bottom: -6px; }
-:root[data-hand="over"] * { cursor: grab; }
+:root[data-hand="over"] { cursor: grab; }
 :root[data-hand="held"] *, [data-held], [data-held] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 
 /* --- waiting for the cursor, and being put down by it. The curve is the app's own (StickerBoard.swift). --- */
@@ -80,7 +83,9 @@ button { cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: tran
 .flying { position: fixed; left: 0; top: 0; z-index: 31; pointer-events: none; background: var(--ink); color: var(--paper); }
 /* a plain line, straight on the sky */
 .line { font-size: clamp(1.35rem, 2.05vw, 2.4rem); font-weight: 680; font-stretch: 94%; line-height: 1.12; letter-spacing: -0.012em; max-width: 15em; text-wrap: balance; color: var(--fg); }
-.line-s { font-size: 1rem; font-weight: 560; letter-spacing: 0; line-height: 1.3; max-width: 24em; text-wrap: pretty; }
+.line-s { font-size: 1.12rem; font-weight: 560; letter-spacing: 0; line-height: 1.3; max-width: 24em; text-wrap: pretty; }
+/* what a screen is about, in one breath */
+.tell { font-size: clamp(2.1rem, 4.4vw, 5.2rem); line-height: 1; font-weight: 800; font-stretch: 84%; letter-spacing: -0.02em; max-width: 8.2em; text-wrap: balance; color: var(--fg); }
 /* a plush toy: the thing itself */
 .toy { position: relative; display: block; touch-action: manipulation; }
 .plush { position: relative; display: block; transform-origin: 50% 88%; }
@@ -166,28 +171,33 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; background: v
 section { position: relative; padding: 0 var(--side); }
 section + section { margin-top: clamp(150px, 38vh, 420px); }
 
-.hero { height: 100vh; height: 100dvh; min-height: 560px; display: flex; flex-direction: column; padding-bottom: clamp(18px, 3.4vh, 40px); }
-.pad { flex: 1; position: relative; min-height: 0; }
-.draw-me { position: absolute; left: 13%; top: 50%; translate: 0 -34%; width: min(17vw, 27vh); transition: opacity 200ms linear; }
-.draw-me[data-gone] { opacity: 0; }
-.draw-shape { position: relative; display: block; aspect-ratio: 1; }
-.draw-me .line { position: absolute; left: 74%; top: 62%; width: 8.5em; }
+.hero { height: 100vh; height: 100dvh; min-height: 560px; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: clamp(18px, 3.4vh, 40px); }
+.what { margin-top: clamp(18px, 3.2vh, 34px); max-width: 25em; }
 .perch-hero { width: min(27vw, 47vh); left: 61%; top: 0; translate: 0 -66%; }
 
 .say { height: 100vh; min-height: 620px; }
-.say-toy { position: absolute; width: min(42vw, 62vh); left: 12%; top: 13%; }
-.say-row { position: absolute; left: 41%; top: 58%; display: flex; align-items: center; gap: 22px; z-index: 2; }
+.say-side { position: absolute; left: var(--side); top: 17vh; width: 34vw; display: grid; gap: 26px; justify-items: start; }
+.say-toy { position: absolute; width: min(40vw, 62vh); left: 47%; top: 12%; }
+.say-row { position: absolute; left: 53%; top: 66%; display: flex; align-items: center; gap: 22px; z-index: 2; }
 .say-cap { font-size: clamp(2rem, 4.5vw, 5.2rem); font-weight: 780; rotate: -2deg; }
 .say-cap small { font-size: 0.34em; }
 .next { width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--fg); border: 4px solid; }
 .next svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .next:hover { background: var(--fg); color: var(--sky); border-color: var(--fg); }
 .next:active { scale: 0.9; }
-.say-line { position: absolute; right: var(--side); bottom: 12vh; }
-.perch-say { width: min(19vw, 30vh); right: 9%; top: 13%; }
+.perch-say { width: min(17vw, 28vh); left: 16%; top: 62%; }
 
-.out { min-height: 100vh; display: grid; place-items: center; }
-.out-in { position: relative; width: min(56vw, 82vh); }
+.yours { height: 100vh; min-height: 620px; }
+.yours .tell { position: absolute; left: var(--side); top: 17vh; }
+.pad { position: absolute; inset: 0; }
+.arm { display: none; }
+.draw-me { position: absolute; left: 49%; top: 30%; width: min(24vw, 38vh); transition: opacity 200ms linear; pointer-events: none; }
+.draw-me[data-gone] { opacity: 0; }
+.draw-shape { position: relative; display: block; aspect-ratio: 1; }
+.perch-yours { width: min(17vw, 28vh); right: 7%; bottom: 14%; }
+
+.out { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 6vw; align-items: center; }
+.out-in { position: relative; width: min(52vw, 80vh); justify-self: center; }
 .perch-out { width: 36%; left: 32%; top: 30%; }
 .out-cap { position: absolute; left: 50%; bottom: -6%; translate: calc(-50% + var(--dx, 0px)) var(--dy, 0); }
 
@@ -205,7 +215,7 @@ section + section { margin-top: clamp(150px, 38vh, 420px); }
 
 .stop { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 5vw; align-items: center; }
 .stop-left { display: flex; flex-direction: column; align-items: flex-start; gap: 38px; }
-.eat { font-size: clamp(2.1rem, 4.6vw, 5.4rem); line-height: 1; font-weight: 800; font-stretch: 84%; letter-spacing: -0.02em; color: var(--fg); }
+.tell.eat { max-width: none; }
 .eat i { font-style: normal; }
 .eat .word { white-space: nowrap; }
 .eat .eaten { visibility: hidden; }
@@ -274,7 +284,7 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
 .eye { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff 55%, #d9d9e2); box-shadow: 0 2px 4px rgb(0 0 0 / 0.35); animation: pop 0.36s var(--slap) backwards; }
 .eye i { position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 13%, #0b0b10 16%); }
 :root[data-drawing] { user-select: none; -webkit-user-select: none; }
-.hero, :root[data-drawing] * { cursor: crosshair; }
+.yours, :root[data-drawing] * { cursor: crosshair; }
 @media (hover: hover) { :root[data-mine], :root[data-mine] * { cursor: none !important; } }
 
 .shot { position: absolute; z-index: 11; width: min(230px, 44vw); background: #fff; padding: 12px 12px 44px; box-shadow: 0 2px 3px rgb(10 8 20 / 0.24), 0 12px 26px rgb(10 8 20 / 0.28); animation: slap 0.34s var(--slap); }
@@ -293,17 +303,14 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
   .bar .get { display: none; }
   .bar { top: 72px; height: 46px; }
   .pill { width: min(560px, 100% - 24px); }
-  .pad { touch-action: none; }
-  .draw-me { left: 6%; top: 118px; translate: none; width: min(26vw, 150px); }
-  .draw-me .line { left: 108%; top: 14%; }
   .get-hero { display: block; width: fit-content; margin-top: 24px; font-size: 1.2rem; padding: 14px 26px 16px; }
-  .say { height: auto; min-height: 100vh; padding-top: 90px; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
-  .say-toy { position: relative; left: 0; top: 0; width: min(84vw, 520px); }
+  .say { height: auto; min-height: 92vh; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .say-toy { position: relative; left: 0; top: 0; width: min(70vw, 500px); }
   .say-row { position: relative; left: 0; top: 0; }
   .say-cap { font-size: clamp(1.5rem, 7.4vw, 3.6rem); white-space: normal; border-radius: 1.1em; }
   .say-cap small { display: block; margin: 0; }
-  .say-line { position: static; margin-top: 26px; }
-  .perch-say { width: 25vw; right: 6vw; top: 84px; }
+  .say-side { position: static; width: auto; }
+  .perch-say { width: 24vw; left: auto; right: 5vw; top: auto; bottom: 0; }
   .tabs .desk, .stop { grid-template-columns: minmax(0, 1fr); }
   .perch-tabs { width: 24vw; left: auto; right: 0; top: auto; bottom: -4vw; }
   .pile { height: 118vw; max-height: 820px; }
@@ -312,7 +319,14 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
   .tab svg { width: 20px; }
   .under { width: 52vw; }
   .stop { gap: 56px; min-height: 0; }
-  .eat { font-size: clamp(2.1rem, 10.4vw, 5rem); }
+  .tell { font-size: clamp(2.1rem, 10.4vw, 5rem); }
+  .yours { height: 92vh; }
+  .yours .tell { top: 90px; right: var(--side); }
+  .draw-me { left: 12%; top: 48%; width: min(44vw, 260px); }
+  .perch-yours { width: 25vw; right: 6vw; bottom: 8%; }
+  .out { grid-template-columns: minmax(0, 1fr); gap: 60px; }
+  .out .tell { order: -1; }
+  .out-in { width: min(84vw, 70vh); }
   .big-stop { width: min(86vw, 560px); justify-self: center; }
   .perch-stop { width: 26vw; left: auto; right: 2vw; bottom: min(80vw, 520px); }
   .scene { aspect-ratio: 100 / 150; margin-top: 40px; }
@@ -327,6 +341,11 @@ footer a, .mute { font-weight: 640; color: var(--fg); text-decoration: underline
 }
 /* A phone has no second window to walk into. */
 @media (max-width: 760px), (hover: none) { .out { display: none; } }
+@media (hover: none) {
+  .arm { display: inline-block; position: absolute; left: var(--side); top: 40%; z-index: 1; }
+  .pad { top: 48%; }
+  .yours[data-armed] .pad { touch-action: none; outline: 4px dashed var(--fg); outline-offset: -14px; border-radius: 40px; }
+}
 @keyframes send-tall {
   0% { transform: translate(34cqw, 62cqh) scale(0.2) rotate(-14deg); opacity: 0; }
   12% { transform: translate(30cqw, 48cqh) rotate(-6deg); opacity: 1; }

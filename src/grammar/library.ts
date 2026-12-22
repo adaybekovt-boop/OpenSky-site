@@ -35,12 +35,26 @@ export class Library {
   private anchor = new Map<string, number[]>();
   private wild: number[] = [];
 
-  constructor(public data: LibraryData) {
+  /** Same as `new Library`, a slice at a time, so the page never stops for it. */
+  static async open(data: LibraryData): Promise<Library> {
+    const l = new Library(data, false);
+    let from = performance.now();
+    for (const _ of l.index()) if (performance.now() - from > 7) { await new Promise((r) => setTimeout(r)); from = performance.now(); }
+    return l;
+  }
+
+  constructor(public data: LibraryData, now = true) {
     this.commands = data.commands;
     this.resolver = new SlotResolver(data.tables, data.apps);
+    if (now) for (const _ of this.index());
+  }
+
+  private *index() {
+    const { data } = this;
     const push = (m: Map<string, number[]>, k: string, v: number) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
     const loose: number[] = [];
-    data.commands.forEach((c, ci) => {
+    for (const [ci, c] of data.commands.entries()) {
+      yield;
       for (const src of c.phrases) {
         const nodes = parsePattern(src);
         const pi = this.patterns.push({ ci, src, nodes, lits: nodes.reduce((a, n) => a + literalCount(n), 0) }) - 1;
@@ -48,12 +62,14 @@ export class Library {
         if (keys.length) for (const k of keys) push(this.first, k, pi);
         else loose.push(pi);
       }
-    });
+    }
+    yield;
     const freq = new Map<string, number>();
     const options = loose.map((pi) => [pi, anchorSets(this.patterns[pi].nodes)] as const);
     for (const [, sets] of options) for (const s of sets) for (const k of s) freq.set(k, (freq.get(k) ?? 0) + 1);
     const weight = (s: string[]) => s.reduce((a, k) => a + (freq.get(k) ?? 0), 0);
     for (const [pi, sets] of options) {
+      if (pi % 50 === 0) yield;
       if (!sets.length) { this.wild.push(pi); continue; }
       const best = sets.reduce((a, b) => (weight(b) < weight(a) ? b : a));
       for (const k of best) push(this.anchor, k, pi);

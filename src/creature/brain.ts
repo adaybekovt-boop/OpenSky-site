@@ -12,6 +12,8 @@ class Brain {
   x = -400;
   y = 300;
   size = 0;
+  /** The size it is on its way to. */
+  aim = 0;
   rot = 0;
   yaw = 0;
   pitch = 0;
@@ -188,6 +190,7 @@ class Brain {
     this.time += dt;
     const p = this.ptr;
     const rest = (this.goal ?? this.home)();
+    this.aim = rest.size;
 
     if (this.dragging) {
       this.x = damp(this.x, p.x + this.grab.dx, 22, dt);

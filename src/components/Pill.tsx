@@ -98,7 +98,7 @@ export function Pill() {
           <label className="sr" htmlFor="command">Command</label>
           <input
             id="command" ref={input} value={text} autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go" maxLength={200}
-            placeholder={open ? "Tell it what to do" : ghost.shown}
+            placeholder={open ? "Tell it what to do" : `Try “${ghost.shown}”`}
             onChange={(e) => setText(e.target.value)}
             onFocus={() => { setOpen(true); void loadBook().catch(() => {}); const r = input.current!.getBoundingClientRect(); brain.lookAt({ x: r.left + r.width / 2, y: r.bottom }); }}
             onBlur={() => brain.lookAt(null)}

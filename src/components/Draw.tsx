@@ -4,7 +4,6 @@ import { canDraw, sew, warm } from "@/draw/draw";
 import { STROKE, type P } from "@/draw/shape";
 import { drawn, type Toy } from "@/draw/store";
 import { brain } from "@/creature/brain";
-import { scrollTo } from "@/lib/scroll";
 import { useStore } from "@/lib/store";
 
 const SIZE = 84; // as a pointer
@@ -30,17 +29,10 @@ export function Draw() {
       }
       drawn.set({ line: [...pts] });
     };
-    const up = (e: PointerEvent) => {
+    const up = () => {
       const p = pts;
       pts = null;
-      if (!p) return;
-      const [a, z] = [p[0], p[p.length - 1]];
-      const dy = a[1] - z[1];
-      // A finger that goes straight up or down wanted to scroll.
-      if (e.pointerType === "touch" && Math.abs(dy) > 40 && p.every((q) => Math.abs(q[0] - a[0]) < Math.abs(dy) * 0.3)) {
-        drawn.set({ line: [] });
-        scrollTo(Math.max(0, scrollY + dy * 2.6));
-      } else void sew(p);
+      if (p) void sew(p);
     };
     const off = () => { pts = null; drawn.set({ line: [] }); };
     addEventListener("pointerdown", down);

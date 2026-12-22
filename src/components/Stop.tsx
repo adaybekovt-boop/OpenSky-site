@@ -15,7 +15,7 @@ export function Stop() {
     <section id="stop" className="stop" data-busy={busy || undefined}>
       <h2 className="sr">How to stop it</h2>
       <div className="stop-left">
-        <p className="eat" ref={box} data-build="stick">
+        <p className="tell eat" ref={box} data-build="stick">
           <span className="sr">{TEXT}</span>
           <span aria-hidden="true">{TEXT.split(" ").map((w, i) => <span key={i}><span className="word">{[...w].map((c, j) => <i key={j}>{c}</i>)}</span> </span>)}</span>
         </p>

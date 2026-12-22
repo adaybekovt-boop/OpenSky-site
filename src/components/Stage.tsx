@@ -1,36 +1,23 @@
 "use client";
-// One clock for everything: scroll, animal, type, WebGL, in that order.
-import "lenis/dist/lenis.css";
-import dynamic from "next/dynamic";
-import { ReactLenis, type LenisRef } from "lenis/react";
-import { useEffect, useRef, useState } from "react";
-import { agent, intro, reply, stop } from "@/agent/agent";
+// One clock for everything: builder, animal, type, paint, in that order.
+import { useEffect } from "react";
+import { agent, intro, loadBook, reply, stop } from "@/agent/agent";
 import { site, tickBuilder } from "@/build/builder";
 import { isOut, tickOutside, watchOrigin } from "@/agent/outside";
 import { mountLoose } from "@/build/loose";
 import { brain } from "@/creature/brain";
+import Creature from "@/creature/Creature";
 import { stage } from "@/creature/stage";
-import { asset } from "@/lib/asset";
 import { css } from "@/lib/sky";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { scroller } from "@/lib/scroll";
 import { loudness, setHour, useBrightness, world } from "@/lib/world";
 import { tickHeads } from "@/type/engine";
 
-const Creature = dynamic(() => import("@/creature/Creature"), { ssr: false });
 const CONTROL = "a,button,input,label,select,textarea";
 
 export function Stage() {
-  const lenis = useRef<LenisRef>(null);
-  const still = useRef<HTMLImageElement>(null);
-  const [gl, setGl] = useState<boolean | null>(null);
   const brightness = useBrightness();
 
   useEffect(() => {
-    let ok = false;
-    try { ok = !!document.createElement("canvas").getContext("webgl2"); } catch {}
-    setGl(ok);
-    if (!ok) brain.ready = true;
     const now = () => { if (!world.get().place) setHour(new Date().getHours()); };
     now();
     (window as unknown as { __up: boolean }).__up = true;
@@ -49,25 +36,29 @@ export function Stage() {
       if (!document.hidden && !isOut()) brain.dropIn();
     };
     document.addEventListener("visibilitychange", tab);
-    const ready = site.subscribe(() => { if (site.get().phase === "live") tab(); });
-    brain.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let warm = false;
+    const ready = site.subscribe(() => {
+      if (site.get().phase !== "live") return;
+      tab();
+      if (warm) return;
+      warm = true;
+      // The phrasebook is unpacked while nobody is waiting for it.
+      (window.requestIdleCallback ?? setTimeout)(() => void loadBook().catch(() => {}));
+    });
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const still = () => { brain.reduced = calm.matches; };
+    still();
+    calm.addEventListener("change", still);
     void intro();
-    return () => { clearInterval(t); off(); loose(); ready(); document.removeEventListener("visibilitychange", tab); };
+    return () => { clearInterval(t); off(); loose(); ready(); calm.removeEventListener("change", still); document.removeEventListener("visibilitychange", tab); };
   }, []);
 
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add({ calm: "(prefers-reduced-motion: reduce)", free: "(prefers-reduced-motion: no-preference)" }, (c) => {
-      brain.reduced = !!c.conditions?.calm;
-      if (lenis.current?.lenis) lenis.current.lenis.options.smoothWheel = !brain.reduced;
-    });
-
+  useEffect(() => {
     const perches = [...document.querySelectorAll<HTMLElement>("[data-perch]")];
     let perch: HTMLElement | null = null;
     let was = 0;
     let odd = false;
     let seen = false;
-    let drawn = 0;
     const settle = () => {
       if (isOut()) return;
       let best: HTMLElement | null = null;
@@ -105,11 +96,14 @@ export function Stage() {
       document.documentElement.style.setProperty("--sway", `${sway.toFixed(2)}deg`);
     };
 
-    const frame = (time: number, ms: number) => {
-      scroller.lenis = lenis.current?.lenis ?? null;
-      scroller.lenis?.raf(time * 1000);
-      if (document.hidden) return;
-      const dt = Math.min(ms / 1000, 0.25);
+    let id = 0;
+    let last = performance.now();
+    const frame = (time: number) => {
+      id = requestAnimationFrame(frame);
+      const dt = Math.min((time - last) / 1000, 0.25);
+      last = time;
+      if (dt <= 0) return;
+      stage.ms = dt * 1000;
       tickBuilder();
       shake(Math.min(dt, 0.03));
       if (tickOutside()) perch = null;
@@ -118,17 +112,15 @@ export function Stage() {
       tickHeads(Math.min(dt, 0.05));
       // Sitting still it only breathes, and half the frames are plenty for that.
       odd = !odd;
-      const lively = brain.flying || brain.dragging || brain.mood === "busy" || brain.over || brain.time - brain.ptr.moved < 1.5 || Math.abs(scrollY - drawn) > 0;
+      const lively = brain.flying || brain.dragging || brain.mood === "busy" || brain.over || brain.time - brain.ptr.moved < 1.5;
       const near = brain.size > 4 && brain.y > -brain.size && brain.y < innerHeight + brain.size;
-      if (near ? lively || odd : seen) stage.draw?.(time * 1000);
+      if (near ? lively || odd : seen) stage.draw?.(time);
       seen = near;
-      drawn = scrollY;
-      if (still.current) still.current.style.transform = `translate(${brain.x - 96}px, ${brain.y - 96}px) rotate(${-brain.rot}rad) scale(${brain.size / 192})`;
       const root = document.documentElement;
       const hand = brain.dragging ? "held" : brain.over && brain.mood !== "busy" ? "over" : "";
       if ((root.dataset.hand ?? "") !== hand) root.dataset.hand = hand;
     };
-    gsap.ticker.add(frame);
+    id = requestAnimationFrame(frame);
 
     let px = 0;
     let py = 0;
@@ -148,9 +140,9 @@ export function Stage() {
     const down = (e: PointerEvent) => {
       if (e.button || !free(e.target)) return;
       move(e);
-      if (brain.press(e.clientX, e.clientY)) { e.preventDefault(); scroller.lenis?.stop(); }
+      if (brain.press(e.clientX, e.clientY)) e.preventDefault();
     };
-    const up = () => { if (brain.dragging) { brain.release(); scroller.lenis?.start(); } };
+    const up = () => brain.release();
     const touch = (e: TouchEvent) => {
       const t = e.touches[0];
       if (t && free(e.target) && brain.hit(t.clientX, t.clientY)) e.preventDefault();
@@ -176,8 +168,7 @@ export function Stage() {
     return () => {
       removeEventListener("wheel", wheel);
       removeEventListener("touchmove", wheel);
-      mm.revert();
-      gsap.ticker.remove(frame);
+      cancelAnimationFrame(id);
       removeEventListener("pointermove", move);
       removeEventListener("pointerdown", down, true);
       removeEventListener("pointerup", up);
@@ -185,19 +176,17 @@ export function Stage() {
       removeEventListener("touchstart", touch, true);
       removeEventListener("keydown", key);
     };
-  });
+  }, []);
 
   return (
     <>
-      <ReactLenis root ref={lenis} options={{ autoRaf: false, syncTouch: true, anchors: true, lerp: 0.14 }} />
       <div className="stage" aria-hidden="true">
-        {gl && <Creature />}
-        {gl === false && <img ref={still} src={asset("/mark.png")} width={192} height={192} alt="" />}
+        <Creature />
       </div>
       <div className="flood" aria-hidden="true" />
       <div className="marquee" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="flash" aria-hidden="true" />
-      <div className="dimmer" style={{ opacity: ((100 - brightness) / 100) * 0.94 }} aria-hidden="true" />
+      {brightness < 100 && <div className="dimmer" style={{ opacity: ((100 - brightness) / 100) * 0.94 }} aria-hidden="true" />}
     </>
   );
 }

@@ -71,15 +71,28 @@ Toys are flat shapes in `scripts/plush/toys.js`, inflated and grown with fur by 
 
 ## Screens
 
-| Screen | Job | On it |
+Each one opens with a single big sentence about what the app does for you. Read only those and you know the product.
+
+| Screen | Sentence | On it |
 |---|---|---|
-| Top | there is a second cursor | headline, cursor, an outline to draw next to |
-| Say | you ask in your own words, no model needed | one toy, one capsule, an arrow for the next |
-| Out | it is not stuck in one window | a plush window with the cursor in it. Desktop only |
-| Tabs | it has its own pointer | a heap of tabs you can keep clicking while it clears them, and what is under it |
-| Stop | you can stop it | a sentence it eats, a very large button |
-| Home | what leaves the Mac | a house, a cloud, a wire you can cut |
-| Get | install an un-notarized beta | the button and three steps |
+| Top | OpenSky is a Mac app. Say what you want and the fluffy one does it. The other one stays yours. | headline and cursor |
+| Say | Press ⌥ Space and say it however you like. | one toy, one capsule, an arrow for the next |
+| Tabs | It does the chore. You keep working. | a heap of tabs you can keep clicking while it clears them |
+| Yours | The other cursor stays yours. Draw it. | an outline and sky |
+| Out | It works in your other apps too. | a plush window with the cursor in it. Desktop only |
+| Stop | It asks before it deletes anything. And you can stop it halfway. | the sentence it eats, a very large button |
+| Home | Your voice, keys and passwords stay home | a house, a cloud, a wire you can cut |
+| Get | Get the other one | the button and three steps |
+
+## What it may cost
+
+No 3D library, no animation library, no scroll library. The browser scrolls; the page only decorates.
+
+- The cursor is one flat square with a picture of its coat (`public/fur.webp`, 39 KB). The shader in `src/creature/paint.ts` bends the hair, turns the body and paints the eyes. The canvas is only as big as the cursor and lies on the page, so scrolling moves it for free.
+- Slow frames cost it pixels, never speed.
+- Headline letters are set in coarse font steps and scaled the rest of the way, so a moving letter is rarely drawn again.
+- The phrasebook is unpacked in 7 ms slices once the page stands.
+- Budget: 220 KB of script over the wire.
 
 ## States
 
@@ -89,5 +102,5 @@ Toys are flat shapes in `scripts/plush/toys.js`, inflated and grown with fur by 
 - [x] pop-up blocked
 - [x] scripts fail: the page shows itself after 8 seconds
 - [x] no WebGL: the app icon stands in, drawings become felt
-- [x] touch: draw on the sky at the top, a straight swipe there still scrolls
+- [x] touch: press "draw" first, so a finger on the sky scrolls until you ask it not to
 - [x] 390 px without sideways scroll, `:focus-visible`, `prefers-reduced-motion`

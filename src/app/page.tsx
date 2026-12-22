@@ -9,6 +9,7 @@ import { Shots } from "@/components/Shots";
 import { Stage } from "@/components/Stage";
 import { Stop } from "@/components/Stop";
 import { Tabs } from "@/components/Tabs";
+import { Yours } from "@/components/Yours";
 
 export default function Page() {
   return (
@@ -17,8 +18,9 @@ export default function Page() {
       <main>
         <Hero />
         <Say />
-        <Out />
         <Tabs />
+        <Yours />
+        <Out />
         <Stop />
         <Home />
         <Get />
