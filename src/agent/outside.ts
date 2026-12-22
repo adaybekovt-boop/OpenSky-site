@@ -4,12 +4,17 @@ import { wait } from "@/build/builder";
 import { brain } from "@/creature/brain";
 import { asset } from "@/lib/asset";
 import { world } from "@/lib/world";
-import type { Outcome } from "./agent";
+import { report, type Outcome } from "./agent";
 
 export type At = { x: number; y: number };
 export type Link = { brain: typeof brain; world: typeof world; origin: () => At };
 type Far = Window & { __origin?: () => At };
 let far: Far | null = null;
+
+/** Null until the page in it is up, and for good if it never comes: a browser throws on touching its own error page. */
+function farOrigin() {
+  try { return far?.__origin?.() ?? null; } catch { return null; }
+}
 
 /** Where a window's page begins on the screen. The width of its frame is a guess until a pointer event tells. */
 export function originOf(w: Window): () => At {
@@ -42,13 +47,21 @@ export function openWindow(): Outcome {
   brain.outdoors = true;
   void (async () => {
     // It waits until there is something to walk into.
-    for (let i = 0; i < 80 && far && !far.closed && !far.__origin; i++) await wait(50);
-    if (!far) return;
+    const from = performance.now();
+    while (performance.now() - from < 5000 && far && !far.closed && !farOrigin()) await wait(50);
+    if (!far || far.closed) return;
+    if (!farOrigin()) {
+      far.close();
+      report({ status: "Failed", line: "The window didn’t load. Press it again." }, "open a window");
+      return;
+    }
+    let last = { x: 0, y: 0, size: 200, rot: 0 };
     brain.setHome(() => {
       const w = far!;
-      const o = w.__origin?.() ?? { x: w.screenX, y: w.screenY };
+      const o = farOrigin();
+      if (!o) { w.close(); return last; }
       const m = mine!();
-      return { x: o.x + w.innerWidth / 2 - m.x, y: o.y + w.innerHeight / 2 - m.y, size: Math.min(w.innerWidth, w.innerHeight) * 0.62, rot: 0 };
+      return last = { x: o.x + w.innerWidth / 2 - m.x, y: o.y + w.innerHeight / 2 - m.y, size: Math.min(w.innerWidth, w.innerHeight) * 0.62, rot: 0 };
     });
   })();
   return { status: "Done", line: "It’s outside. Drag that window around.", undo: closeWindow };
