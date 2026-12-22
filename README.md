@@ -1,0 +1,40 @@
+# OpenSky site
+
+The website for [OpenSky](https://github.com/adaybekovt-boop/OpenSky), a Mac app with a cursor of its own. The command bar on the page runs the app's real phrasebook in the browser.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run build` writes a static site to `out/`.
+
+## Publish it
+
+Settings, Pages, Source: GitHub Actions. After that every push to `main` publishes through `.github/workflows/pages.yml`.
+
+## Keep it in step with the app
+
+With the app's repository checked out next to this one:
+
+```bash
+npm run library   # repacks Commands/*.json and recounts the numbers quoted on the page
+npm test          # checks the browser matcher against the phrases in the app's Swift tests
+```
+
+The download link is in `src/data/links.ts`. The size, version and system requirements are in `src/components/Get.tsx`.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `src/grammar` | the app's matcher, ported from Swift |
+| `src/agent` | what each command does to the page |
+| `src/creature` | the fur, the eyes, the flight curve |
+| `src/type` | headlines that make room for the animal |
+| `src/data/say.en.ts` | what each command does on a Mac, in English |
+| `DESIGN.md`, `PRODUCT.md` | decisions behind the design |
+
+Roboto Flex is under the SIL Open Font License, see `public/fonts/LICENSE.txt`.
