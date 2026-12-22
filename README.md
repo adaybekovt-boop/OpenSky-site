@@ -13,7 +13,7 @@ npm run dev
 
 ## Publish it
 
-**Cloudflare Workers.** Build command `npm run build`, deploy command `npx wrangler deploy`. `wrangler.jsonc` points it at `out/`. Set the build variable `NEXT_PUBLIC_SITE_URL` to the site's address so link previews find their image.
+**Cloudflare Workers.** Leave the build command empty, deploy command `npx wrangler deploy`. `wrangler.jsonc` builds the site and points at `out/`. Set the build variable `NEXT_PUBLIC_SITE_URL` to the site's address so link previews find their image.
 
 **GitHub Pages.** Settings, Pages, Source: GitHub Actions. After that every push to `main` publishes through `.github/workflows/pages.yml`.
 

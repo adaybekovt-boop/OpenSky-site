@@ -3,6 +3,8 @@
   // The site is a static export. Without this file Wrangler takes it for a Next.js server app.
   "name": "opensky-site",
   "compatibility_date": "2026-12-17",
+  // Builds here too, so a deploy works when the dashboard has no build command.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./out",
     "not_found_handling": "404-page"
