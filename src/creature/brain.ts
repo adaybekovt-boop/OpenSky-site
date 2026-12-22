@@ -11,7 +11,7 @@ class Brain {
   // pose: centre in viewport px, size = px per unit
   x = -400;
   y = 300;
-  size = 300;
+  size = 0;
   rot = 0;
   yaw = 0;
   pitch = 0;
@@ -28,11 +28,21 @@ class Brain {
   time = 0;
   reduced = false;
   ready = false;
+  /** Nobody has asked for it yet: it is nowhere. */
+  born = false;
   ptr = { x: -1e4, y: -1e4, vx: 0, vy: 0, seen: false, moved: 0 };
   over = false;
   dragging = false;
   mood: "awake" | "busy" | "puzzled" | "asleep" = "awake";
   frozenUntil = 0;
+  /** Flight time multiplier while it builds: below 1 is hurry. 0 means the usual pace. */
+  haste = 0;
+  /** In the other browser window: it trails after that window when you drag it. */
+  outdoors = false;
+  /** Smiling for the camera. */
+  cheese = false;
+  /** Glued to its goal, for drawing lines with the tip. */
+  tight = false;
   /** Strokes since the last frame, consumed by the fur. */
   stroke = { on: false, x: 0, y: 0, vx: 0, vy: 0 };
 
@@ -52,7 +62,7 @@ class Brain {
 
   setHome(g: Goal) {
     this.home = g;
-    if (!this.goal && !this.dragging && this.ready) void this.launch();
+    if (!this.goal && !this.dragging && this.ready && this.born) void this.launch();
   }
 
   /** Puts the tip on a point and resolves on arrival. */
@@ -67,19 +77,35 @@ class Brain {
     this.goal = g;
     return this.launch();
   }
+  /** Where it lives on this part of the page. */
+  get rest() { return this.home(); }
+
   /** Follows a moving goal without a new flight. */
   follow(g: Goal) { this.goal = g; }
+  /** Moves the tip exactly along a path; `at` gives the point now. */
+  trace(at: () => { x: number; y: number }, size: number) {
+    this.flight?.done();
+    this.flight = null;
+    this.tight = true;
+    this.goal = () => { const p = at(); return { x: p.x - TIP[0] * size, y: p.y + TIP[1] * size, size, rot: 0 }; };
+  }
   goHome(): Promise<void> {
     if (!this.goal) return Promise.resolve();
     this.goal = null;
+    this.tight = false;
     return this.launch();
   }
   tap() { this.squash = 1; }
+  /** The browser window was shoved: it feels that. */
+  jolt(dx: number, dy: number) { this.vx -= dx * 34; this.vy -= dy * 34; }
+  /** Comes in from above, where the browser tab is. */
+  dropIn() { if (this.goal || this.reduced) return; this.y = -this.size; void this.launch(); }
   lookAt(p: { x: number; y: number } | null) { this.look = p; }
   shutEyes() { this.blink = 1; }
 
   private launch(): Promise<void> {
     this.flight?.done();
+    this.tight = false;
     const to = (this.goal ?? this.home)();
     if (this.reduced) {
       Object.assign(this, to);
@@ -88,7 +114,7 @@ class Brain {
     }
     const d = Math.hypot(to.x - this.x, to.y - this.y) + Math.abs(to.size - this.size) * 0.5;
     // Small and purposeful it flies at the app's normal speed; big and at leisure at its "slow" setting.
-    const scale = to.size < 140 && this.size < 140 ? 1.15 : 1.9;
+    const scale = this.haste || (to.size < 140 && this.size < 140 ? 1.15 : 1.9);
     return new Promise((done) => (this.flight = { f: new Flight(d, scale), t: 0, from: { x: this.x, y: this.y, size: this.size, rot: this.rot }, done }));
   }
 
@@ -99,11 +125,11 @@ class Brain {
     const dy = -(py - this.y) / this.size;
     return [dx * c + dy * s, -dx * s + dy * c];
   }
-  hit(px: number, py: number) { return this.ready && insideOutline(...this.toLocal(px, py)); }
+  hit(px: number, py: number) { return this.ready && this.size > 4 && insideOutline(...this.toLocal(px, py)); }
 
   /** Horizontal span of the silhouette between two viewport heights, or null. */
   span(top: number, bottom: number): [number, number] | null {
-    if (!this.ready) return null;
+    if (!this.ready || this.haste || this.size < 4) return null;
     const c = Math.cos(this.rot) * this.size;
     const s = Math.sin(this.rot) * this.size;
     let lo = Infinity;
@@ -155,10 +181,10 @@ class Brain {
     void this.launch();
   }
 
-  tick(dt: number) {
-    dt = Math.min(dt, 0.05);
+  tick(real: number) {
+    const dt = Math.min(real, 0.05);
     const now = performance.now();
-    if (now < this.frozenUntil) return;
+    if (!this.born || now < this.frozenUntil) return;
     this.time += dt;
     const p = this.ptr;
     const rest = (this.goal ?? this.home)();
@@ -168,7 +194,7 @@ class Brain {
       this.y = damp(this.y, p.y + this.grab.dy, 22, dt);
     } else if (this.flight) {
       const fl = this.flight;
-      fl.t += dt;
+      fl.t += real; // a slow machine drops frames, not speed
       const k = fl.f.progress(fl.t);
       const [x, y] = Flight.point(k, fl.from.x, fl.from.y, rest.x, rest.y);
       this.x = x;
@@ -182,10 +208,10 @@ class Brain {
         fl.done();
       }
     } else {
-      const k = this.goal ? 40 : 1e3; // at home it is glued to the page, so scrolling never smears it
+      const k = this.goal ? (this.tight ? 1e3 : 40) : this.outdoors ? 7 : 1e3; // at home it is glued to the page, so scrolling never smears it
       this.x = damp(this.x, rest.x, k, dt);
       this.y = damp(this.y, rest.y, k, dt);
-      this.size = damp(this.size, rest.size, 12, dt);
+      this.size = damp(this.size, rest.size, this.tight ? 40 : 12, dt);
       this.rot = damp(this.rot, rest.rot, 8, dt);
     }
 
@@ -194,7 +220,7 @@ class Brain {
     this.lastX = this.x;
     this.lastY = this.y;
     // Scrolling the page under it is not a movement of its own.
-    const own = this.dragging || this.flight || this.goal ? 1 : 0;
+    const own = this.dragging || this.flight || this.goal || this.outdoors ? 1 : 0;
     this.vx = damp(this.vx, vx * own, 14, dt);
     this.vy = damp(this.vy, vy * own, 14, dt);
     this.lift = damp(this.lift, this.dragging || this.flight ? 1 : 0, 8, dt);
@@ -223,7 +249,7 @@ class Brain {
     this.over = !this.dragging && this.hit(p.x, p.y);
     const speed = Math.hypot(p.vx, p.vy);
     const stroking = this.over && speed > 60;
-    this.smile = damp(this.smile, stroking || (this.over && this.smile > 0.3) ? 1 : 0, stroking ? 5 : 1.6, dt);
+    this.smile = damp(this.smile, this.cheese || stroking || (this.over && this.smile > 0.3) ? 1 : 0, stroking || this.cheese ? 9 : 1.6, dt);
     if (this.mood === "awake" && p.seen && this.time - p.moved > 25 && !this.goal) this.mood = "asleep";
 
     this.nextBlink -= dt;

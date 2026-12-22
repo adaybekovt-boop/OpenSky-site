@@ -2,6 +2,7 @@
 import { brain } from "@/creature/brain";
 import { createStore } from "@/lib/store";
 import { reveal } from "@/lib/scroll";
+import { play } from "@/lib/sound";
 import { pause } from "./hand";
 import type { Outcome } from "./agent";
 
@@ -13,50 +14,49 @@ youtube|How to fold a fitted sheet (slower)
 web|is it normal for cats to
 web|Flights to Lisbon, 1 adult
 web|Flights to Lisbon, 1 adult
-dev|localhost:3000
 docs|Untitled document
 web|OpenSky
-wikipedia|List of lists of lists
 stackoverflow|How do I exit Vim
 youtube|Raccoon opens fridge, closes fridge
-docs|Budget FINAL
 docs|Budget FINAL 2
-web|Weather
 shop|Cart (1)
-dev|localhost:3000
-web|Banana bread, 47 comments
-web|New Tab
 web|webp to png
 maps|Pharmacy open now
-web|webp to png
 github|Pull request, 214 files changed
-web|Washing machine manual, p. 61
-youtube|10 hours of rain
-web|Weather
 reddit|Anyone else’s dishwasher hum in B flat
-web|New Tab
 gov|Tax return, step 3 of 19
 wikipedia|Capybara
-translate|Translate
-dev|localhost:3001
 youtube|Vim in 100 seconds
-web|Airport Wi-Fi: you are connected
-docs|Untitled document
 calendar|Dentist, moved again
 web|New Tab
-web|Flights to Lisbon, 1 adult
-music|Rain (10 hours) (remastered)
-web|How many tabs is too many
-shop|Session expired`;
+web|How many tabs is too many`;
 export const ALL: Tab[] = LIST.trim().split("\n").map((l, id) => { const [site, title] = l.split("|"); return { id, site, title }; });
 const START = ALL.findIndex((t) => t.title === "OpenSky");
 
-export const tabs = createStore<{ open: Tab[]; active: number; leaving: number }>({ open: ALL, active: START, leaving: -1 });
+export const tabs = createStore<{ open: Tab[]; active: number }>({ open: ALL, active: START });
 const history: Tab[][] = [];
 let nextId = ALL.length;
 
 export const activate = (id: number) => tabs.set({ active: id });
-export const elOf = (id: number) => document.querySelector(`[data-tab="${id}"]`);
+export const elOf = (id: number) => document.querySelector<HTMLElement>(`[data-tab="${id}"]`);
+
+/** Flicks a tab off the page: a copy flies, the real one is gone at once. */
+function flick(el: HTMLElement, n: number) {
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const ghost = el.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute("data-tab");
+  ghost.removeAttribute("aria-pressed");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.style.cssText += `;position:fixed;margin:0;left:${r.left + r.width / 2 - el.offsetWidth / 2}px;top:${r.top + r.height / 2 - el.offsetHeight / 2}px;width:${el.offsetWidth}px;z-index:18;pointer-events:none;--dx:0px;--dy:0px`;
+  document.body.append(ghost);
+  const side = r.left + r.width / 2 < innerWidth / 2 ? -1 : 1;
+  const out = side < 0 ? -(r.right + 80) : innerWidth - r.left + 80;
+  ghost.animate(
+    [{ transform: "none" }, { transform: `translate(${out * 0.55}px, ${-160 - (n % 4) * 34}px) rotate(${side * 170}deg)`, easing: "ease-in", offset: 0.5 }, { transform: `translate(${out}px, ${120 + (n % 3) * 60}px) rotate(${side * 380}deg)` }],
+    { duration: 620, easing: "ease-out" },
+  ).finished.finally(() => ghost.remove());
+}
 
 function drop(ids: number[]) {
   const { open, active } = tabs.get();
@@ -76,21 +76,23 @@ async function close(ids: number[], what: string, signal: AbortSignal): Promise<
     drop(ids);
     n = ids.length;
   } else {
+    if (ids.length > 6) brain.haste = 0.45;
     // A few it closes one by one; a lot it sweeps through.
     for (const id of ids) {
       if (signal.aborted) break;
       const el = elOf(id);
       if (!el) continue;
-      await brain.pointAt(() => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(120, r.height * 0.3) }; }, 104);
+      await brain.pointAt(() => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, 104);
       if (signal.aborted) break;
       brain.tap();
-      tabs.set({ leaving: id });
-      await pause(ids.length > 12 ? 24 : 80);
+      flick(el, n);
       drop([id]);
+      void play("sticker", 0.5);
+      await pause(ids.length > 12 ? 0 : 70);
       n++;
     }
-    tabs.set({ leaving: -1 });
   }
+  brain.haste = 0;
   if (n) history.push(before);
   const undo = n ? () => restore(before) : undefined;
   if (n < ids.length) return { status: "Partly done", line: `Closed ${n} of ${ids.length} before you stopped it.`, undo };

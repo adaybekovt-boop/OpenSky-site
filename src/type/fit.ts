@@ -13,14 +13,17 @@ function locate(axis: number[], v: number): [number, number] {
   return [i, Math.min(1, Math.max(0, (v - axis[i]) / (axis[i + 1] - axis[i])))];
 }
 
-/** Advance width of a glyph in em at a weight and width. */
+/** Room each letter needs for its white edge. */
+export const EDGE = 0.05;
+
+/** Advance width of a letter sticker in em at a weight and width. */
 export function advance(ch: string, wght: number, wdth: number): number {
   const g = ADV[ch] ?? ADV.O;
   const [i, a] = locate(W, wght);
   const [j, b] = locate(D, wdth);
   const lo = g[i][j] + (g[i][j + 1] - g[i][j]) * b;
   const hi = g[i + 1][j] + (g[i + 1][j + 1] - g[i + 1][j]) * b;
-  return lo + (hi - lo) * a;
+  return lo + (hi - lo) * a + EDGE;
 }
 
 const clampD = (d: number) => Math.min(DMAX, Math.max(DMIN, d));

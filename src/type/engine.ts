@@ -2,13 +2,13 @@
 // Every frame, each headline on screen is set again around the animal's silhouette.
 import { brain } from "@/creature/brain";
 import { loudness } from "@/lib/world";
-import { advance, CAP, clampD, rowWidth, solve } from "./fit";
+import { advance, CAP, clampD, EDGE, rowWidth, solve } from "./fit";
 
 type Letter = { el: HTMLElement; ch: string; x: number; d: number; s: number; shown: string; at: string };
 type Row = { letters: Letter[]; chars: string[]; size: number; top: number; split: number };
 export type Head = { root: HTMLElement; rows: Row[]; width: number; fresh: boolean; pad: number; minSide: number };
 
-const GAP = 0.09; // of cap height, between rows
+const GAP = 0.15; // of cap height, between rows
 const heads = new Set<Head>();
 let wght = 100;
 
@@ -54,6 +54,16 @@ export function mountHead(root: HTMLElement, opt: { height: () => number; narrow
     ro.disconnect();
     heads.delete(head);
   };
+}
+
+/** The visible head inside an element, with each row's letters and where the row sits on screen. */
+export function rowsOf(el: HTMLElement) {
+  const h = [...heads].find((x) => el.contains(x.root) && x.root.clientWidth > 0);
+  if (!h) return [];
+  return h.rows.map((r) => ({
+    letters: r.letters.filter((l) => l.ch !== " ").map((l) => l.el),
+    box: () => { const b = h.root.getBoundingClientRect(); return { left: b.left, top: b.top + r.top, right: b.right, bottom: b.top + r.top + r.size * CAP }; },
+  }));
 }
 
 export function tickHeads(dt: number) {
@@ -135,7 +145,7 @@ function place(r: Row, a: number, b: number, x0: number, width: number, side: nu
       l.shown = look;
       l.el.style.fontVariationSettings = `"wght" ${Math.round(wght)}, "wdth" ${Math.round(l.d * 2) / 2}, "opsz" 144`;
     }
-    const at = `translate3d(${l.x.toFixed(1)}px, ${(r.top - r.size * 0.131).toFixed(1)}px, 0) scaleX(${l.s.toFixed(3)})`;
+    const at = `translate3d(${(l.x + (EDGE / 2) * r.size).toFixed(1)}px, ${(r.top - r.size * 0.131).toFixed(1)}px, 0) scaleX(${l.s.toFixed(3)})`;
     if (at !== l.at) l.el.style.transform = l.at = at;
   }
 }

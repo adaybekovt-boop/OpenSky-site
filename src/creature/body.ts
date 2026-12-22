@@ -250,7 +250,7 @@ export class Body {
     const b = brain;
     const t = b.time;
     const breath = b.reduced ? 0 : Math.sin(t * (b.mood === "asleep" ? 1.1 : 1.9)) * 0.008;
-    this.group.visible = b.ready;
+    this.group.visible = b.ready && b.size > 4;
     this.group.position.set(b.x - w / 2, h / 2 - b.y, 0);
     this.group.rotation.z = b.rot;
     this.group.scale.setScalar(b.size);

@@ -1,8 +1,10 @@
 "use client";
-import { Fragment, useLayoutEffect, useEffect, useRef, type ElementType } from "react";
+import { Fragment, useLayoutEffect, useEffect, useRef, type CSSProperties, type ElementType } from "react";
 import { mountHead } from "./engine";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+const TILT = [-1.6, 1.1, -0.5, 1.9, -1.2, 0.6, -2.1];
 
 type Props = {
   as?: ElementType;
@@ -16,7 +18,7 @@ type Props = {
   className?: string;
 };
 
-/** A headline that makes room for the animal. */
+/** A headline of letter stickers that make room for the animal. */
 export function Shout({ as: Tag = "h2", rows, tall, height = [0.5, 0.42], minSide = 0.24, className = "" }: Props) {
   const wide = useRef<HTMLSpanElement>(null);
   const high = useRef<HTMLSpanElement>(null);
@@ -30,14 +32,14 @@ export function Shout({ as: Tag = "h2", rows, tall, height = [0.5, 0.42], minSid
       {r.map((row, i) => (
         <span data-row key={i}>
           {[...row].map((ch, j) => (
-            <Fragment key={j}>{ch === " " ? <i data-ch=" "> </i> : <i data-ch={ch}>{ch}</i>}</Fragment>
+            <Fragment key={j}>{ch === " " ? <i data-ch=" "> </i> : <i data-ch={ch}><b data-c={ch} style={{ "--tilt": `${TILT[(i * 5 + j) % TILT.length]}deg` } as CSSProperties}>{ch}</b></i>}</Fragment>
           ))}
         </span>
       ))}
     </span>
   );
   return (
-    <Tag className={`shout ${className}`}>
+    <Tag className={`shout ${className}`} data-build="letters">
       <span className="sr">{sentence(rows)}</span>
       {set(rows, wide, tall ? "only-wide" : "")}
       {tall && set(tall, high, "only-tall")}

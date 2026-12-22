@@ -26,6 +26,8 @@ npm run library   # repacks Commands/*.json and recounts the numbers quoted on t
 npm test          # checks the browser matcher against the phrases in the app's Swift tests
 ```
 
+New plush toys: add a shape to `scripts/plush/toys.js`, then `node scripts/plush/render.mjs name` (needs Playwright and ffmpeg).
+
 The download link is in `src/data/links.ts`. The size, version and system requirements are in `src/components/Get.tsx`.
 
 ## Where things are
@@ -34,6 +36,8 @@ The download link is in `src/data/links.ts`. The size, version and system requir
 |---|---|
 | `src/grammar` | the app's matcher, ported from Swift |
 | `src/agent` | what each command does to the page |
+| `src/build` | how the cursor puts the page together, and stickers you can drag |
+| `src/draw`, `src/plush` | drawing your own cursor and stuffing it |
 | `src/creature` | the fur, the eyes, the flight curve |
 | `src/type` | headlines that make room for the animal |
 | `src/data/say.en.ts` | what each command does on a Mac, in English |

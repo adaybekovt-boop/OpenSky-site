@@ -13,24 +13,33 @@ import { play } from "@/lib/sound";
 import { createStore } from "@/lib/store";
 import { isNight } from "@/lib/sky";
 import { setHour, world } from "@/lib/world";
+import { borrow, build, halt, resume, site, tear, wait } from "@/build/builder";
+import { forget, tidy } from "@/build/loose";
 import { erase } from "./eraser";
 import { dragSlider } from "./hand";
+import { showHud } from "./hud";
+import { openWindow } from "./outside";
+import { photo } from "./photo";
+import { die, react } from "./toys";
 import { tabCommands } from "./tabs";
 
 export type Status = "Done" | "Not verified" | "Draft ready" | "Partly done" | "Dry run" | "Stopped" | "Cancelled" | "Not in the phrasebook" | "Failed";
 export type Outcome = { status: Status; line: string; undo?: () => void };
 export type Entry = Outcome & { id: number; said: string; undone?: boolean };
 type State = {
-  phase: "idle" | "running" | "asking" | "answered";
+  phase: "idle" | "typing" | "running" | "asking" | "answered";
   said: string;
   ask: string;
+  /** What the buttons under a question say. An empty `no` leaves only one. */
+  yes: string;
+  no: string;
   last: Entry | null;
   log: Entry[];
   ms: number | null;
   book: "none" | "loading" | "ready" | "failed";
   timer: { end: number; label: string } | null;
 };
-export const agent = createStore<State>({ phase: "idle", said: "", ask: "", last: null, log: [], ms: null, book: "none", timer: null });
+export const agent = createStore<State>({ phase: "typing", said: "", ask: "", yes: "Yes", no: "No", last: null, log: [], ms: null, book: "none", timer: null });
 
 let book: Promise<Library> | null = null;
 export function loadBook(): Promise<Library> {
@@ -50,20 +59,20 @@ let count = 0;
 let timer = 0;
 
 /** Shows what is about to happen and waits. No, Esc and silence all mean no. */
-function ask(question: string, signal: AbortSignal): Promise<boolean> {
-  agent.set({ phase: "asking", ask: question });
+function ask(question: string, signal: AbortSignal, yes = "Yes", no = "No"): Promise<boolean> {
+  agent.set({ phase: "asking", ask: question, yes, no });
   void play("question");
   return new Promise((done) => {
     const quiet = setTimeout(() => finish(false), 25_000);
     const finish = (yes: boolean) => {
       clearTimeout(quiet);
-      signal.removeEventListener("abort", no);
+      signal.removeEventListener("abort", off);
       answer = null;
       agent.set({ phase: "running", ask: "" });
       done(yes);
     };
-    const no = () => finish(false);
-    signal.addEventListener("abort", no);
+    const off = () => finish(false);
+    signal.addEventListener("abort", off);
     answer = finish;
   });
 }
@@ -71,6 +80,11 @@ export const reply = (yes: boolean) => answer?.(yes);
 
 export function stop() {
   const { phase } = agent.get();
+  if (phase === "running" && halt()) {
+    brain.frozenUntil = performance.now() + 300;
+    void ask("Stopped. The site is half built.", run.signal, "Go on", "").then(resume);
+    return true;
+  }
   if (phase !== "running" && phase !== "asking") return false;
   brain.frozenUntil = performance.now() + 650;
   run.abort();
@@ -87,9 +101,68 @@ export function undo(e?: Entry) {
   return true;
 }
 
+const BUILD = "Build a site for yourself";
+const WINDOW = /^(open |make )?(a |another |a new |new )?window$/i;
+const BUILDS = /^build( me)? (a|the|this|your) (web ?)?site( for yourself| again)?$/i;
+
+/** The first command of every visit is not yours. */
+export async function intro() {
+  run.abort();
+  const mine = (run = new AbortController());
+  borrow(false); // whatever asked for this is over
+  agent.set({ phase: "typing", said: "", last: null });
+  if (!brain.reduced) {
+    await wait(560);
+    const t0 = performance.now();
+    for (let i = 0; i < BUILD.length; await wait(24)) agent.set({ said: BUILD.slice(0, (i = Math.min(BUILD.length, 1 + Math.floor((performance.now() - t0) / 29)))) });
+    await wait(220);
+  }
+  agent.set({ phase: "running", said: BUILD });
+  for (let t = 0; !brain.ready && t < 4000; t += 50) await wait(50);
+  await build(() => document.querySelector(".pill-end")?.getBoundingClientRect());
+  if (run !== mine) return;
+  const undo = async () => {
+    run.abort();
+    const again = (run = new AbortController());
+    window.scrollTo(0, 0);
+    scroller.lenis?.scrollTo(0, { immediate: true });
+    forget();
+    brain.mood = "puzzled";
+    await tear();
+    await ask("Undone. That was the whole site.", again.signal, BUILD, "");
+    if (run === again) void intro();
+  };
+  // No answer to read: the page is the answer. "Undo" still takes it all down.
+  finish({ status: "Done", line: "", undo: () => void undo() }, BUILD);
+  agent.set({ last: null });
+}
+
+/** For things you do with your hands instead of saying them. */
+export const report = (out: Outcome, said: string) => finish(out, said);
+
+function finish(out: Outcome, said: string) {
+  const entry: Entry = { ...out, id: ++count, said };
+  const { phase } = agent.get();
+  agent.set({ phase: phase === "asking" ? phase : "answered", last: entry, log: [entry, ...agent.get().log].slice(0, 60) });
+}
+
 export async function say(text: string) {
   text = text.trim();
   if (!text) return;
+  // Before anything asynchronous, or the browser takes it for an advert.
+  if (WINDOW.test(text) && site.get().phase === "live") return report(openWindow(), text);
+  if (BUILDS.test(text) || site.get().phase === "blank") {
+    if (site.get().phase !== "blank") {
+      run.abort();
+      agent.set({ phase: "running", said: text });
+      scrollTo(0);
+      await wait(brain.reduced ? 0 : 700);
+      forget();
+      await tear();
+    }
+    return intro();
+  }
+  borrow(true);
   run.abort();
   const mine = (run = new AbortController());
   const signal = mine.signal;
@@ -99,6 +172,10 @@ export async function say(text: string) {
   try {
     const lib = await loadBook();
     const t0 = performance.now();
+    if (/^(tidy|clean)( it| this)? up$/i.test(text)) {
+      brain.mood = "busy";
+      return settle(mine, await tidy(signal), text, slow);
+    }
     const m = lib.match(text);
     agent.set({ ms: performance.now() - t0 });
     if (m) {
@@ -112,10 +189,14 @@ export async function say(text: string) {
   } catch {
     out = { status: "Failed", line: "The phrasebook did not load. Send it again to retry." };
   }
+  settle(mine, out, text, slow);
+}
+
+function settle(mine: AbortController, out: Outcome, text: string, slow: ReturnType<typeof setTimeout>) {
   clearTimeout(slow);
   if (run !== mine) return; // a newer command took over
-  const entry: Entry = { ...out, id: ++count, said: text };
-  agent.set({ phase: "answered", last: entry, log: [entry, ...agent.get().log].slice(0, 60) });
+  borrow(false);
+  finish(out, text);
   if (out.status === "Done" || out.status === "Draft ready") void play("done");
   else if (out.status === "Failed" || out.status === "Not in the phrasebook") void play("error");
   const puzzled = brain.mood === "puzzled";
@@ -139,6 +220,8 @@ async function volume(to: number, signal: AbortSignal): Promise<Outcome> {
   const { volume: was, muted } = world.get();
   to = clamp(to);
   world.set({ muted: false });
+  react("speaker");
+  await showHud("sound");
   await dragSlider("sound", to, (v) => world.set({ volume: v }), signal);
   if (signal.aborted) { world.set({ volume: was, muted }); return done(""); }
   const back = () => world.set({ volume: was, muted });
@@ -149,6 +232,7 @@ async function volume(to: number, signal: AbortSignal): Promise<Outcome> {
 async function sky(hour: number, line: string, signal: AbortSignal, place = "set", tz = ""): Promise<Outcome> {
   const was = world.get();
   const back = () => setHour(was.hour, was.place, was.tz);
+  await showHud("hour");
   await dragSlider("hour", hour, (h) => setHour(h, "set"), signal);
   if (signal.aborted) back();
   else setHour(hour, place, tz);
@@ -171,11 +255,13 @@ function startTimer(sec: number, label: string): Outcome {
   clearTimeout(timer);
   agent.set({ timer: { end: Date.now() + sec * 1000, label } });
   timer = window.setTimeout(() => {
+    react("clock", "ring");
     agent.set({ timer: null, phase: "answered", last: { id: ++count, said: label || `${formatDuration(sec)} timer`, status: "Done", line: "Time’s up." } });
     void play("done");
     brain.mood = "awake";
     brain.squash = 1;
   }, sec * 1000);
+  react("clock");
   return done(`${formatDuration(sec)}${label ? `, ${label}` : ""}. Counting.`, () => { clearTimeout(timer); agent.set({ timer: null }); });
 }
 
@@ -203,7 +289,7 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     case "vol.down_by": return volume(w.volume - num(b, "n", 10), s);
     case "vol.max": return volume(100, s);
     case "vol.min": return volume(0, s);
-    case "vol.mute": world.set({ muted: true }); return done("Muted.", () => world.set({ muted: w.muted }));
+    case "vol.mute": void showHud("sound"); world.set({ muted: true }); return done("Muted.", () => world.set({ muted: w.muted }));
     case "vol.unmute": world.set({ muted: false }); return done(`Volume ${w.volume}.`, () => world.set({ muted: w.muted }));
     case "vol.get": return done(w.muted ? "Muted." : `Volume ${w.volume}.`);
 
@@ -222,6 +308,7 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     case "time.city": {
       const tz = b.city.extras.tz;
       const at = hhmm(tz);
+      react("globe", "spin");
       return sky(Number(at.slice(0, 2)) % 24, `It’s ${at} in ${latin(b.city)}. The sky here moved to match.`, s, latin(b.city), tz);
     }
     case "info.time": return done(`It’s ${hhmm()}.`);
@@ -238,7 +325,8 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
       return done(`${b.v.value} ${latin(b.from)} is ${formatNumber(Number(v.toPrecision(6)))} ${latin(b.to)}.`);
     }
     case "random.coin": return done(Math.random() < 0.5 ? "Heads." : "Tails.");
-    case "random.dice": return done(`${1 + Math.floor(Math.random() * 6)}.`);
+    case "random.dice": return done(`${await die.roll()}.`);
+    case "screenshot.full": case "screenshot.window": case "screenshot.area": case "screenshot.clipboard": return photo(plan(m), s);
     case "random.number": {
       const [lo, hi] = [num(b, "a"), num(b, "b")].sort((x, y) => x - y);
       return done(`${lo + Math.floor(Math.random() * (hi - lo + 1))}.`);
@@ -260,7 +348,7 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
       const again = last && (await loadBook()).match(last.said);
       return again && again.command.id !== "agent.repeat" ? perform(again, last.said, s) : done("There is nothing to repeat yet.");
     }
-    case "agent.help": return done("237 things on a Mac. On this page: volume, sky, brightness, timers, sums, tabs, scrolling, and eating text.");
+    case "agent.help": return done("237 things on a Mac. On this page: volume, day and night, timers, dice, sums, photos, tabs, and eating text.");
 
     case "power.sleep":
       world.set({ brightness: 6 });
@@ -285,7 +373,7 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
       if (!(await ask("This deletes the text in the Stop section, starting from the end. Go ahead?", s))) return { status: s.aborted ? "Stopped" : "Cancelled", line: "Nothing was deleted." };
       return erase(s);
     }
-    case "mail.to": return { status: "Draft ready", line: `To ${b.to.value}: “${b.text?.value ?? ""}”. Not sent.` };
+    case "mail.to": react("letter"); return { status: "Draft ready", line: `To ${b.to.value}: “${b.text?.value ?? ""}”. Not sent.` };
 
     case "web.open_site": return open(b.site.extras.home);
     case "web.search_site": case "web.open_and_search":

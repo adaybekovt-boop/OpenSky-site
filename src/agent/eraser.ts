@@ -7,7 +7,7 @@ import type { Outcome } from "./agent";
 /** Letters of the paragraph in the Stop section, in reading order. */
 export const page: { letters: HTMLElement[] } = { letters: [] };
 export const eraser = createStore({ left: -1, total: 0 });
-const PER_SECOND = 34;
+const PER_SECOND = 17;
 
 function show(left: number) {
   page.letters.forEach((l, i) => l.classList.toggle("eaten", i >= left));

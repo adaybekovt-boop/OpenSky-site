@@ -1,9 +1,11 @@
-import { Answers } from "@/components/Answers";
 import { Bar } from "@/components/Bar";
+import { Draw } from "@/components/Draw";
 import { Get } from "@/components/Get";
 import { Hero } from "@/components/Hero";
-import { Louder } from "@/components/Louder";
-import { Model } from "@/components/Model";
+import { Home } from "@/components/Home";
+import { Out } from "@/components/Out";
+import { Say } from "@/components/Say";
+import { Shots } from "@/components/Shots";
 import { Stage } from "@/components/Stage";
 import { Stop } from "@/components/Stop";
 import { Tabs } from "@/components/Tabs";
@@ -14,13 +16,15 @@ export default function Page() {
       <Bar />
       <main>
         <Hero />
-        <Louder />
+        <Say />
+        <Out />
         <Tabs />
         <Stop />
-        <Model />
-        <Answers />
+        <Home />
         <Get />
       </main>
+      <Shots />
+      <Draw />
       <Stage />
     </>
   );

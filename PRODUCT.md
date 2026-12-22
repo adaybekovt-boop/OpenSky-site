@@ -39,9 +39,11 @@ The app's interface is in Russian; this site is in English. Russian phrases stay
 
 "Truly memorable, highly interactive and engaging throughout." "Absolutely NO AI slop." "Break conventional design rules. Experiment aggressively with typography, asymmetry, composition, color, motion, and interaction." "Insane in concept, ruthlessly perfectionist in execution." "Functional and intuitive." English.
 
+Later: less text, more visuals, more animation, clearer how to interact. The cursor should build the site. More space, fewer objects, unconventional features.
+
 ## What we are not building
 
 - Pricing, testimonials, logo rows, FAQ, feature grid, newsletter.
 - A screen-recording hero. The promo films show the old name.
-- A custom mouse pointer. The product's whole promise is that nobody touches yours.
+- A custom mouse pointer you did not ask for. The product's whole promise is that nobody touches yours. The one you draw yourself is yours, and Undo takes it away.
 - Claims the repo cannot back. Every number on the site is read from the repo or measured in the visitor's tab.

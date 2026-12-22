@@ -1,54 +1,47 @@
 "use client";
 import { useEffect, useState } from "react";
+import { hud, keepHud } from "@/agent/hud";
 import { DOWNLOAD } from "@/data/links";
 import { useStore } from "@/lib/store";
 import { setHour, world } from "@/lib/world";
-import { Notch } from "./Notch";
+import { Pill } from "./Pill";
+import { Plush } from "./Sticker";
 
 export function Bar() {
   return (
     <>
-    <Notch />
-    <header className="bar">
-      <a className="name" href="#top">OpenSky</a>
-      <div className="dials">
-        <Sound />
-        <Hour />
-      </div>
-      <a className="get" href={DOWNLOAD}>Download</a>
-    </header>
+      <Pill />
+      <Hud />
+      <header className="bar">
+        <a className="name" href="#top" data-build="stick">OpenSky</a>
+        <a className="get" href={DOWNLOAD} data-build="stick">Download for Mac</a>
+      </header>
     </>
   );
 }
 
-function Sound() {
-  const { volume, muted } = useStore(world, (w) => w);
-  return (
-    <label className="dial">
-      <span>{muted ? "Muted" : `Sound ${volume}`}</span>
-      <input id="sound" type="range" min={0} max={100} value={volume} onChange={(e) => world.set({ volume: Number(e.target.value), muted: false })} />
-    </label>
-  );
-}
-
-function Hour() {
-  const { hour, place, tz } = useStore(world, (w) => w);
-  const [, tick] = useState(0);
-  const [live, setLive] = useState(false);
+function Hud() {
+  const { kind, at } = useStore(hud, (h) => h);
+  const { volume, muted, hour, place, tz } = useStore(world, (w) => w);
   useEffect(() => {
-    setLive(true);
-    const t = setInterval(() => tick((n) => n + 1), 5000);
-    return () => clearInterval(t);
-  }, []);
-  const hh = String(hour).padStart(2, "0");
-  const time = !live || place === "set" ? `${hh}:00` : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz || undefined });
+    if (!kind) return;
+    const t = setTimeout(() => hud.set({ kind: "" }), 3200);
+    return () => clearTimeout(t);
+  }, [kind, at, volume, hour]);
+  const [time, setTime] = useState("");
+  useEffect(() => {
+    const hh = String(hour).padStart(2, "0");
+    setTime(place && place !== "set" ? new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz || undefined }) : `${hh}:00`);
+  }, [hour, place, tz, at]);
+  if (!kind) return null;
+  const night = hour < 6 || hour > 20;
   return (
-    <div className="dial dial-hour">
-      <span>
-        <label htmlFor="hour">{place && place !== "set" ? `${place} ${time}` : time}</label>
-        {place && <button type="button" className="reset" onClick={() => setHour(new Date().getHours())} aria-label="Back to the current time">Now</button>}
-      </span>
-      <input id="hour" type="range" min={0} max={23} value={hour} aria-label="Hour of the sky" aria-valuetext={`${hh}:00`} onChange={(e) => setHour(Number(e.target.value), "set")} />
+    <div className="hud" onPointerDown={keepHud}>
+      <Plush name={kind === "sound" ? "speaker" : night ? "moon" : "sun"} eager />
+      {kind === "sound"
+        ? <input id="sound" type="range" min={0} max={100} value={volume} aria-label="Volume" onChange={(e) => { keepHud(); world.set({ volume: Number(e.target.value), muted: false }); }} />
+        : <input id="hour" type="range" min={0} max={23} value={hour} aria-label="Hour" aria-valuetext={time} onChange={(e) => { keepHud(); setHour(Number(e.target.value), "set"); }} />}
+      <span className="hud-n">{kind === "sound" ? (muted ? "Muted" : volume) : time}</span>
     </div>
   );
 }

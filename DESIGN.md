@@ -2,28 +2,43 @@
 
 ## Position
 
-A desktop with a live animal on it. The page is one flat field of whatever colour the sky is at the visitor's hour. On it lies enormous black type, and on the type sits a cursor made of fur that takes up real space: letters squeeze to make room for it and spread back when it leaves. You tell it things, it goes and does them to the page.
+A white page. A capsule drops in and types "Build a site for yourself". A fluffy cursor climbs out of its button and builds the site in front of you: it drags the sky open like a selection, places the letters, draws the toys. Then it is your turn.
 
-One rule holds the rest together: **every change on the page is the result of a command.** Type gets heavier because somebody said "louder". The sky goes dark because somebody asked what time it is in Tokyo.
+**One screen, one thing.** Each screen holds one plush object, one action and a lot of sky. If a second object wants in, it gets its own screen or it goes.
 
-## Why this is not an Anthropic cliché
+## Three materials
 
-- **Not Cream & Terracotta.** The app's own README art is cream, and it was tempting. Ground here is the sky's colour at the visitor's hour, 24 hand-picked flats; there is no serif and no second warm accent.
-- **Not Cyber-Dark.** Night exists because it is night where you are, or because you typed "dark mode". Day is the default half of the time. Red exists on exactly one control.
-- **Not Broadsheet.** No hairline grid, no kickers, no mono, no columns of small type.
+| Material | Means |
+|---|---|
+| **Capsule** | something you can say. Pressing it is the same as typing it |
+| **Plush** | the thing that gets acted on |
+| **Letter stickers** | headlines, cut out with a paper edge |
+
+Everything else is a plain line of text straight on the sky, two sentences at most.
+
+## The unusual parts
+
+1. **It builds the page.** Nothing below the fold exists until the cursor gets there. Scroll faster than it can fly and things place themselves after a second, so nobody waits.
+2. **Draw yourself a cursor.** The empty sky is a drawing surface. Whatever you scribble is stuffed, gets eyes and becomes your pointer. The page then really has two cursors, and they look at each other. Undo gives the plain one back.
+3. **It leaves the window.** "Open a window" opens a second browser window and the cursor flies into it. Both windows draw it at the same place on the screen.
+4. **Shake the browser window** and everything stuck to the page swings.
+5. **It is either on the page or in the tab.** Switch away and it sits in the tab icon. Come back and it drops in from above.
+6. **The type makes room for it.** Headlines are set again every frame around the cursor's outline.
+
+2 to 5 are never explained on the page beyond the words on their buttons. 4 and 5 are not mentioned at all.
 
 ## Color tokens
 
 | Token | Value | Job | Origin |
 |---|---|---|---|
 | `--sky` | one of 24, table below | ground | the sky at the current hour |
-| `--ink` | `oklch(0.15 0.012 280)` | text by day, the notch, the fur | the mascot's fur |
-| `--white` | `oklch(0.985 0.004 90)` | text by night, eyeballs, the active tab | the mascot's eyes |
+| `--ink` | `oklch(0.15 0.012 280)` | type, pressed capsules, the fur | the mascot's fur |
+| `--paper` | `oklch(0.99 0.004 90)` | sticker edges, capsules, text by night | the mascot's eyes |
 | `--stop` | `oklch(0.62 0.235 27)` | Stop. Nothing else, ever | the app's Stop button |
-| `--fg` | ink by day, white by night | current text colour | derived |
-| `--shade` | sky mixed 14 % toward `--fg` | tab bodies, tracks, wells | derived |
+| `--tap` | `oklch(0.61 0.205 256)` | the one button in the capsule, the selection frame | the blue of a macOS selection |
+| `--fg` | ink by day, paper by night | text straight on the sky | derived |
 
-Sky lightness stays ≥ 0.74 (ink on top) or ≤ 0.31 (white on top). Nothing in between, so text always clears 4.5:1. Changing hour is a cut between flats, never a gradient.
+Sky lightness stays ≥ 0.74 (ink on top) or ≤ 0.31 (paper on top). Nothing in between, so text always clears 4.5:1. Changing hour is a cut between flats, never a gradient.
 
 | h | L C H | h | L C H | h | L C H | h | L C H |
 |---|---|---|---|---|---|---|---|
@@ -36,130 +51,43 @@ Sky lightness stays ≥ 0.74 (ink on top) or ≤ 0.31 (white on top). Nothing in
 
 ## Type
 
-One family: **Roboto Flex** (variable, Latin + Cyrillic), used as a voice. Weight is loudness. Width is how much room there is.
+One family: **Roboto Flex** (variable, Latin and Cyrillic).
 
-| Role | Axes | Size | Used for |
-|---|---|---|---|
-| Shout | `wght` 100 to 1000 = site volume 0 to 100; `wdth` 25 to 151 solved per letter so a row exactly fills the room it has | fills its box | section headlines |
-| Said | `wght` 640 `wdth` 100, or stepped in the loudness list | 20 px up | anything a person says to the app |
-| Plain | `wght` 430 `wdth` 100 | 18 to 24 px fluid | explanations |
-| Figures | `wght` 500 `wdth` 75, tabular | 15 px up | times, counts |
-
-Why it belongs to this product: the phrasebook is in two scripts and most of it is about volume. A family with a weight range this wide, in both scripts, is the only thing that can shout "ГРОМЧЕ" and whisper "a bit louder" as the same voice.
-
-## Radius
-
-| Token | Value | Used on |
+| Role | Axes | Used for |
 |---|---|---|
-| `--r-0` | 0 | everything on the page |
-| `--r-notch` | 20px, bottom corners only | the notch |
-| round | 50% | Stop, and eyeballs |
-
-## Density
-
-Tight. Headlines touch each other. Unit is 8 px. Empty space is only ever where the animal is about to be.
+| Shout | `wght` 100 to 1000 follows the site's volume, `wdth` solved per letter so a row fills the room it has | headlines |
+| Said | `wght` 640 to 780 | capsules |
+| Line | `wght` 680 `wdth` 94 | text on the sky |
 
 ## Motion
 
-Something moves because someone asked it to. Permitted: the creature carrying out a command (its flight is the app's own curve, ported from `CursorMotion.swift`), letters making room for it, a value changing to its new value, letters leaving and coming back under Delete / Undo. Permitted without a command, because it is an animal: breathing, blinking, looking at your pointer, fur reacting to being stroked, picked up or thrown about.
+The cursor is the reason anything moves. Its flight curve is the app's own (`CursorMotion.swift`), and things land with the app's sticker curve (`StickerBoard.swift`, `cubic-bezier(.2,1.3,.4,1)` over 320 ms).
 
-Forbidden: reveals on scroll, hover lifts, marquees, parallax, anything touching the visitor's own pointer.
+`prefers-reduced-motion`: the page is simply there, the cursor cuts between places, eyes still look.
 
-`prefers-reduced-motion`: the creature cuts between places instead of flying, letters snap, eyes still look.
+## Plush
 
-## Signature
+Toys are flat shapes in `scripts/plush/toys.js`, inflated and grown with fur by `src/plush/fur.js`. The same file runs in the browser for whatever a visitor draws.
 
-**The type makes room for the animal.** Each headline is re-set every frame around the creature's silhouette: per-letter width axis, solved so the row is always full. Pick it up and drag it through the headline and the letters scramble out of the way.
+## Screens
 
-A competitor cannot take it without having a cursor that is a creature, because the obstacle *is* the product.
-
-Kept quiet for it: one family, one ground colour, one accent on one control, no borders, no cards.
-
-## Layout
-
-```
-  OpenSky        ▛ notch: type a command ▜       Sound  Sky  Get it
-+--------------------------------------------------------------+
-| YOUR MAC HAS      <- rows end where the fur begins      ▟███  |
-| TWO CURSORS                                        ◉◉ ██████  |
-| one is yours …                                       ████     |
-+--------------------------------------------------------------+
-| louder                               237 commands, 3,419      |
-| LOUDER          type grows down the screen until it runs off  |
-| ЛОУДЕР                                                        |
-+--------------------------------------------------------------+
-| ||||||||||||||||| 41 tabs, squeezed until unreadable |||||||| |
-+--------------------------------------------------------------+
-| the text it is about to delete              ( S T O P )       |
-+--------------------------------------------------------------+
-| in the Mac                          |  out of the Mac         |
-+--------------------------------------------------------------+
-| what it answered, and your own log of this visit              |
-+--------------------------------------------------------------+
-| GET IT  + three real steps                                    |
-+--------------------------------------------------------------+
-```
-
-## Content model
-
-```
-BLOCK: Hero
-JOB:   understand there is a second cursor and that it obeys
-SHAPE: a headline with the thing sitting in it, and four commands that work
-NOT:   screenshot + two CTAs
-
-BLOCK: Louder
-JOB:   see that it understands sloppy speech in two languages without a model
-SHAPE: real phrases for one command, set at the loudness they ask for; each one runs
-NOT:   "Natural language understanding" card
-
-BLOCK: Tabs
-JOB:   feel both cursors working at once
-SHAPE: one strip of far too many tabs; you can click them while it closes them
-NOT:   split-screen video
-
-BLOCK: Stop
-JOB:   believe you can stop it
-SHAPE: it really deletes the text you are reading; the button is most of the screen
-NOT:   a safety paragraph
-
-BLOCK: Model
-JOB:   know exactly what goes out and when
-SHAPE: a wall that moves when you flip the app's own switch
-NOT:   shield icon, "privacy-first"
-
-BLOCK: Answers
-JOB:   learn the five answers it can give
-SHAPE: the five answers, each with what you just made it do filed under it
-NOT:   metrics row
-
-BLOCK: Get it
-JOB:   install an un-notarized beta without giving up at Gatekeeper
-SHAPE: button, then three steps in order
-NOT:   pricing, final CTA banner
-```
-
-## Uniqueness tests
-
-1. Swap logo, name, two colours. Still plausible for another company? No. The commands are this app's file, the obstacle in the type is this app's cursor, the delete demo is this app's confirm / stop / undo chain.
-2. Would a generic "modern SaaS" prompt land here? No. It would not give up its layout to a hairy arrow.
-
-## Domain artifact
-
-`Commands/*.json`, running in the page through a port of the app's matcher.
+| Screen | Job | On it |
+|---|---|---|
+| Top | there is a second cursor | headline, cursor, an outline to draw next to |
+| Say | you ask in your own words, no model needed | one toy, one capsule, an arrow for the next |
+| Out | it is not stuck in one window | a plush window with the cursor in it. Desktop only |
+| Tabs | it has its own pointer | a heap of tabs you can keep clicking while it clears them, and what is under it |
+| Stop | you can stop it | a sentence it eats, a very large button |
+| Home | what leaves the Mac | a house, a cloud, a wire you can cut |
+| Get | install an un-notarized beta | the button and three steps |
 
 ## States
 
-- [x] command not in the phrasebook
-- [x] command a web page cannot perform: dry run with the real steps
-- [x] asks first / declined / stopped halfway / undone
-- [x] phrasebook still loading, phrasebook failed to load
-- [x] log empty, log long
-- [x] no WebGL: the app icon stands in
-- [x] 390 px, no horizontal scroll
-- [x] `:focus-visible`, `prefers-reduced-motion`
-- [x] not on a Mac
-
-## Chanel check
-
-Removed before shipping: a trash can the letters flew into. The animal eats them.
+- [x] stopped while building, taken down, built again
+- [x] command not in the phrasebook, or one a web page cannot perform: dry run, and it says so
+- [x] asks first, declined, stopped halfway, undone
+- [x] pop-up blocked
+- [x] scripts fail: the page shows itself after 8 seconds
+- [x] no WebGL: the app icon stands in, drawings become felt
+- [x] touch: draw on the sky at the top, a straight swipe there still scrolls
+- [x] 390 px without sideways scroll, `:focus-visible`, `prefers-reduced-motion`

@@ -17,7 +17,7 @@ function load(cue: Cue): Promise<AudioBuffer | null> {
   return b;
 }
 
-export async function play(cue: Cue) {
+export async function play(cue: Cue, scale = 1) {
   const level = loudness() / 100;
   if (!level || typeof AudioContext === "undefined" || !navigator.userActivation?.hasBeenActive) return;
   ctx ??= new AudioContext();
@@ -26,7 +26,7 @@ export async function play(cue: Cue) {
   if (!buf) return;
   const src = ctx.createBufferSource();
   const gain = ctx.createGain();
-  gain.gain.value = level * level * 0.7;
+  gain.gain.value = level * level * 0.7 * scale;
   src.buffer = buf;
   src.connect(gain).connect(ctx.destination);
   src.start();
