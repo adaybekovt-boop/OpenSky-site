@@ -40,7 +40,8 @@ The download link is in `src/data/links.ts`. The size, version and system requir
 | `src/draw`, `src/plush` | drawing your own cursor and stuffing it |
 | `src/creature` | the cursor: where it is (`brain.ts`) and how it is painted (`paint.ts`) |
 | `src/land` | the wallpaper: hills, grass and clouds, drawn live |
-| `src/type` | headlines that make room for the animal |
+| `src/paper` | holes in the page and the bare desktop |
+| `src/type` | headlines that make room for the animal, and the one you can rewrite |
 | `src/data/copy.en.ts`, `src/data/copy.ru.ts` | every word on the page |
 | `src/data/say.en.ts` | what each command does on a Mac, in English. Russian uses the app's own names |
 | `DESIGN.md`, `PRODUCT.md` | decisions behind the design |

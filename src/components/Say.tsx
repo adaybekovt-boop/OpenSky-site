@@ -22,10 +22,7 @@ export function Say() {
   const press = (el: HTMLElement) => { send(el, text.toLowerCase().replaceAll("’", "'")); setTimeout(() => setN((v) => v + 1), 900); };
   return (
     <section id="say" className="say">
-      <div className="say-side">
-        <h2 className="tell" data-build="stick">{t.say.tell}</h2>
-        <p className="line line-s" data-build="stick">{t.say.ways(facts.sentences)}</p>
-      </div>
+      <h2 className="tell" data-build="stick">{t.say.ways(facts.sentences)}</h2>
       <Toy key={toy} name={toy} aria={text} onPress={() => { const c = document.querySelector<HTMLElement>(".say-cap"); if (c) press(c); }} tilt={-5} className="say-toy" />
       <div className="say-row">
         <button type="button" className="cap say-cap" lang={gloss ? (now === "en" ? "ru" : "en") : undefined} data-build="stick" onClick={(e) => press(e.currentTarget)}>{text}{gloss && <small lang={now}>{gloss}</small>}</button>

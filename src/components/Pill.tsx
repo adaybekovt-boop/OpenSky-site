@@ -4,6 +4,8 @@ import { agent, loadBook, reply, say, stop, undo } from "@/agent/agent";
 import { mess } from "@/build/loose";
 import { site } from "@/build/builder";
 import { brain } from "@/creature/brain";
+import { desk } from "@/paper/desk";
+import { holes } from "@/paper/holes";
 import { useT } from "@/lib/lang";
 import { useStore } from "@/lib/store";
 
@@ -29,7 +31,11 @@ function useGhost(on: boolean, IDEAS: string[]) {
 
 export function Pill() {
   const s = useStore(agent, (x) => x);
-  const messy = useStore(mess, (m) => m.count);
+  const loose = useStore(mess, (m) => m.count);
+  const torn = useStore(holes, (h) => h.list.length);
+  const bare = useStore(desk, (d) => d.on);
+  const messy = loose + torn + (bare ? 1 : 0);
+  const [did, setDid] = useState(0);
   const live = useStore(site, (x) => x.phase === "live");
   const [text, setText] = useState("");
   const t = useT();
@@ -132,6 +138,7 @@ export function Pill() {
         {answer && (
           <div className="answer">
             <p><b>{last.undone ? t.pill.undone : t.status[last.status]}</b> {!last.undone && last.line}</p>
+            {last.act && !last.undone && <button type="button" onClick={() => { last.act!.run(); setDid(last.id); }}>{did === last.id ? last.act.done : last.act.label}</button>}
             {last.undo && !last.undone && <button type="button" onClick={() => undo(last)}>{t.pill.undo}</button>}
           </div>
         )}

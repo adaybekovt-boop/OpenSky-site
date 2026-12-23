@@ -41,6 +41,8 @@ The app's interface is in Russian; this site is in both, and starts in the one t
 
 Later: less text, more visuals, more animation, clearer how to interact. The cursor should build the site. More space, fewer objects, unconventional features.
 
+Last: more minimalist and more cool features at once. 60% of the screen empty, 40% for things that engage.
+
 ## What we are not building
 
 - Pricing, testimonials, logo rows, FAQ, feature grid, newsletter.

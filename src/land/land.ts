@@ -68,6 +68,8 @@ export class Land {
   page: V3 = [1, 1, 1];
   /** Which side fades into the page, and over how much of the height. */
   bank = { solid: 0, fluff: 0.13, top: false };
+  /** Only this part of the picture is needed (0…1, from the top left). Null is all of it. */
+  only: [number, number, number, number] | null = null;
   /** Drawn by the processor, not by a card. */
   soft = false;
   private fence: WebGLSync | null = null;
@@ -287,6 +289,12 @@ export class Land {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, FW, FH, 0, gl.RED, gl.UNSIGNED_BYTE, this.bytes);
 
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    if (this.only) {
+      const [l, t, r, b] = this.only;
+      const [cw, ch] = [this.canvas.width, this.canvas.height];
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(l * cw), Math.floor((1 - b) * ch), Math.ceil((r - l) * cw) + 1, Math.ceil((b - t) * ch) + 1);
+    } else gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);

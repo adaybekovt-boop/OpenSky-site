@@ -12,6 +12,7 @@ import { lang, letters, t } from "@/lib/lang";
 import { air } from "@/lib/sky";
 import { loudness, useBrightness, world } from "@/lib/world";
 import { tickHeads } from "@/type/engine";
+import { fromAddress } from "@/type/headline";
 
 const CONTROL = "a,button,input,label,select,textarea";
 
@@ -53,7 +54,7 @@ export function Stage() {
     // The document already knows which language you read; the page is still white, so nobody sees it turn.
     const yours = document.documentElement.lang === "ru" ? "ru" : "en";
     if (yours !== lang.get().now) { lang.set({ now: yours }); document.title = t().title; }
-    void letters(yours).then(intro);
+    void Promise.all([letters(yours), fromAddress()]).then(intro);
     return () => { away = true; off(); land?.(); loose(); ready(); calm.removeEventListener("change", still); document.removeEventListener("visibilitychange", tab); };
   }, []);
 

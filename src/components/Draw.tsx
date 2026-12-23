@@ -1,38 +1,53 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { canDraw, sew, warm } from "@/draw/draw";
+import { sew, tool, warm } from "@/draw/draw";
 import { STROKE, type P } from "@/draw/shape";
 import { drawn, type Toy } from "@/draw/store";
 import { brain } from "@/creature/brain";
+import { bite, snip } from "@/paper/holes";
+import { tooth } from "@/lib/sound";
 import { useStore } from "@/lib/store";
 
 const SIZE = 84; // as a pointer
 const CLICK = "a,button,input,label,[data-loose]";
 
-/** The line you are drawing. */
+/** The line you are drawing, or cutting. */
 export function Draw() {
-  const { line, toy, state } = useStore(drawn, (s) => s);
+  const { line, toy, state, scissors } = useStore(drawn, (s) => s);
   useEffect(() => {
     let pts: P[] | null = null;
+    let kind: ReturnType<typeof tool> = null;
+    let long = 0;
     const down = (e: PointerEvent) => {
-      if (e.defaultPrevented || !canDraw(e)) return;
+      if (e.defaultPrevented) return;
+      // A press that only leaves the capsule is not meant for the paper.
+      const away = document.activeElement instanceof HTMLInputElement;
+      kind = tool(e);
+      if (!kind || (away && kind === "scissors")) return;
       pts = [[e.clientX, e.clientY]];
-      getSelection()?.removeAllRanges();
-      void warm().catch(() => {});
+      long = 0;
+      if (kind === "pencil") void warm().catch(() => {});
+      if (e.pointerType !== "touch") getSelection()?.removeAllRanges();
     };
     const still = (e: Event) => { if (pts) e.preventDefault(); };
     const move = (e: PointerEvent) => {
-      if (!pts) return;
+      if (!pts || (kind === "scissors" && e.pointerType === "touch")) return;
       for (const p of e.getCoalescedEvents?.() ?? [e]) {
         const l = pts[pts.length - 1];
-        if (Math.hypot(p.clientX - l[0], p.clientY - l[1]) > 3) pts.push([p.clientX, p.clientY]);
+        const d = Math.hypot(p.clientX - l[0], p.clientY - l[1]);
+        if (d <= 3) continue;
+        pts.push([p.clientX, p.clientY]);
+        if (kind === "scissors" && (long += d) > 26) { long = 0; tooth(1.5); }
       }
-      drawn.set({ line: [...pts] });
+      if (pts.length > 1) drawn.set({ line: [...pts], scissors: kind === "scissors" });
     };
-    const up = () => {
+    const up = (e: PointerEvent) => {
       const p = pts;
       pts = null;
-      if (p) void sew(p);
+      if (!p) return;
+      if (kind === "pencil") void sew(p);
+      else if (Math.hypot(e.clientX - p[0][0], e.clientY - p[0][1]) < 6 && p.length < 3) void bite(e.clientX, e.clientY);
+      else snip(p);
     };
     const off = () => { pts = null; drawn.set({ line: [] }); };
     addEventListener("pointerdown", down);
@@ -53,7 +68,7 @@ export function Draw() {
 
   return (
     <>
-      {line.length > 1 && <svg className="ink" aria-hidden="true"><path d={`M${line.map((p) => p.join(" ")).join("L")}`} /></svg>}
+      {line.length > 1 && <svg className={scissors ? "ink ink-cut" : "ink"} aria-hidden="true"><path d={`M${line.map((p) => p.join(" ")).join("L")}`} /></svg>}
       {toy && <Mine key={toy.id} toy={toy} state={state} />}
     </>
   );

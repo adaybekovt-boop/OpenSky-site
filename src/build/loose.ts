@@ -1,10 +1,12 @@
 "use client";
-// Stickers and toys can be picked up and left anywhere. "tidy up" sends the cursor to put them back.
+// Stickers and toys can be picked up and left anywhere. "tidy up" sends the cursor to put them back, and to mend the page.
 import { brain } from "@/creature/brain";
 import { createStore } from "@/lib/store";
 import { t } from "@/lib/lang";
 import { play } from "@/lib/sound";
 import type { Outcome } from "@/agent/agent";
+import { desk, hideDesk } from "@/paper/desk";
+import { holes, patch, whole } from "@/paper/holes";
 
 const moved = new Map<HTMLElement, [number, number]>();
 export const mess = createStore({ count: 0 });
@@ -70,9 +72,20 @@ export function mountLoose(): () => void {
 
 export async function tidy(signal: AbortSignal): Promise<Outcome> {
   const all = [...moved].filter(([el]) => el.isConnected);
-  if (!all.length) return { status: "Done", line: t().tidyNone };
+  const torn = holes.get().list.filter((h) => !h.shut);
+  const bare = desk.get().on;
+  if (bare) hideDesk();
+  if (!all.length && !torn.length) return { status: "Done", line: bare ? "" : t().tidyNone };
   let n = 0;
   brain.haste = 0.7;
+  for (const h of torn) {
+    if (signal.aborted) break;
+    const spot = () => ({ x: h.x + h.side / 2 - scrollX, y: h.y + h.side / 2 - scrollY });
+    if (spot().y > 0 && spot().y < innerHeight && brain.ready && !brain.reduced) { await brain.pointAt(spot, 110); if (signal.aborted) break; brain.tap(); void play("sticker", 0.6); }
+    patch(h.id);
+    n++;
+  }
+  const mended = n;
   for (const [el, [dx, dy]] of all) {
     if (signal.aborted) break;
     const r = el.getBoundingClientRect();
@@ -105,14 +118,16 @@ export async function tidy(signal: AbortSignal): Promise<Outcome> {
   }
   brain.haste = 0;
   mess.set({ count: moved.size });
-  const back = all.slice(0, n);
-  const undo = () => { for (const [el, at] of back) { put(el, ...at); moved.set(el, at); } mess.set({ count: moved.size }); };
-  if (n < all.length) return { status: "Partly done", line: t().tidyPart(n, all.length), undo };
+  const back = all.slice(0, n - mended);
+  const undo = !back.length ? undefined : () => { for (const [el, at] of back) { put(el, ...at); moved.set(el, at); } mess.set({ count: moved.size }); };
+  if (n < all.length + torn.length) return { status: "Partly done", line: t().tidyPart(n, all.length + torn.length), undo };
   return { status: "Done", line: t().tidyAll(n), undo };
 }
 
 export function forget() {
   for (const el of moved.keys()) { put(el, 0, 0); el.style.zIndex = ""; }
   moved.clear();
+  hideDesk();
+  whole();
   mess.set({ count: 0 });
 }

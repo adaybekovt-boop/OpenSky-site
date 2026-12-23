@@ -7,7 +7,8 @@ import { scrollTo } from "@/lib/scroll";
 import { play } from "@/lib/sound";
 import { createStore } from "@/lib/store";
 import type { Outcome } from "./agent";
-import { ALL, elOf, START, tabs, toss } from "./tabs";
+import { hideDesk } from "@/paper/desk";
+import { ALL, elOf, FEW, START, tabs, toss } from "./tabs";
 
 export const race = createStore<{ phase: "off" | "ready" | "on" | "over"; count: number; you: number; it: number }>({ phase: "off", count: 0, you: 0, it: 0 });
 let rested = 0;
@@ -23,7 +24,8 @@ export function take(id: number) {
 
 export async function runRace(signal: AbortSignal): Promise<Outcome> {
   clearTimeout(rested);
-  const before = tabs.get().open.length ? tabs.get().open : ALL;
+  hideDesk();
+  const before = tabs.get().open.length ? tabs.get().open : FEW;
   tabs.set({ open: HEAP, active: START });
   race.set({ phase: "ready", count: 3, you: 0, it: 0 });
   const ready = brain.ready && !brain.reduced;

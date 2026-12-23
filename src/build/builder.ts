@@ -44,7 +44,7 @@ export function place(el: HTMLElement, quiet = false) {
 }
 
 /** Runs `step` every frame from 0 to 1. Stops short if the cursor is needed elsewhere. */
-function run(ms: number, step: (k: number) => void): Promise<void> {
+export function run(ms: number, step: (k: number) => void): Promise<void> {
   let last = performance.now();
   let spent = 0;
   return new Promise((done) => {
@@ -164,8 +164,8 @@ export function tickBuilder() {
   if (moved || now - looked > 200) {
     looked = now;
     scrolled = scrollY;
-    // Nothing can be scrolled further into view at the very end.
-    const edge = innerHeight * (scrollY + innerHeight > root().scrollHeight - 40 ? 1 : 0.9);
+    // Before you scroll, and at the very end, all of the window counts.
+    const edge = innerHeight * (scrollY < 4 || scrollY + innerHeight > root().scrollHeight - 40 ? 1 : 0.9);
     for (const el of document.querySelectorAll<HTMLElement>(WAITING)) {
       const r = box(el);
       if (!r.width && !r.height) continue;

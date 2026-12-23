@@ -1,8 +1,10 @@
 import { Bar } from "@/components/Bar";
 import { Draw } from "@/components/Draw";
-import { Get } from "@/components/Get";
+import { Foot, Get } from "@/components/Get";
 import { Hero } from "@/components/Hero";
+import { Holes } from "@/components/Holes";
 import { Home } from "@/components/Home";
+import { Install } from "@/components/Install";
 import { Out } from "@/components/Out";
 import { Say } from "@/components/Say";
 import { Shots } from "@/components/Shots";
@@ -24,7 +26,10 @@ export default function Page() {
         <Stop />
         <Home />
         <Get />
+        <Install />
+        <Foot />
       </main>
+      <Holes />
       <Shots />
       <Draw />
       <Stage />

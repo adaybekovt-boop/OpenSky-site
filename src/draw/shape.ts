@@ -18,12 +18,13 @@ export type Shape = {
 export const STROKE = 17;
 const PAD = 13;
 
-export function shapeOf(raw: P[]): Shape | null {
+/** `near`: how much of the line's length may be missing for it to count as closed. */
+export function shapeOf(raw: P[], near = 0.22): Shape | null {
   let len = 0;
   for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
   if (len < 90) return null;
   const [a, z] = [raw[0], raw[raw.length - 1]];
-  const closed = Math.hypot(a[0] - z[0], a[1] - z[1]) < len * 0.22;
+  const closed = Math.hypot(a[0] - z[0], a[1] - z[1]) < len * near;
 
   // Evenly spaced points, so the smoothing treats slow and fast parts of the line alike.
   const n = Math.max(12, Math.min(64, Math.round(len / 14)));

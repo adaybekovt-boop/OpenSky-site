@@ -47,7 +47,7 @@ export function Tabs() {
           <span className="perch perch-tabs" data-perch />
         </div>
         <div className="pile" role="group" aria-label={t.tabs.group(open.length)} data-build="pile">
-          <span className="under" aria-hidden="true"><Plush name="duck" /></span>
+          {!open.length && phase === "off" && <span className="under" aria-hidden="true"><Plush name="duck" /></span>}
           <div className="pile-in">
             {open.map((x) => {
               const [g, ground, light] = look(x);

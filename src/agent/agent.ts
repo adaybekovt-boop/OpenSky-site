@@ -7,13 +7,16 @@ import { evaluate, formatNumber } from "@/grammar/math";
 import type { Binding } from "@/grammar/pattern";
 import { asset } from "@/lib/asset";
 import { cyrillic, duration, lang, other, relayout, t } from "@/lib/lang";
-import { scrollTo } from "@/lib/scroll";
+import { reveal, scrollTo } from "@/lib/scroll";
 import { play } from "@/lib/sound";
 import { createStore } from "@/lib/store";
 import { isNight } from "@/lib/sky";
 import { setHour, world } from "@/lib/world";
 import { borrow, build, halt, resume, site, tear, wait } from "@/build/builder";
 import { forget, tidy } from "@/build/loose";
+import { hideDesk, showDesk } from "@/paper/desk";
+import { bite } from "@/paper/holes";
+import { dictate } from "@/type/headline";
 import { erase } from "./eraser";
 import { dragSlider } from "./hand";
 import { showHud } from "./hud";
@@ -25,7 +28,8 @@ import { tabCommands } from "./tabs";
 import { zip } from "./zip";
 
 export type Status = "Done" | "Not verified" | "Draft ready" | "Partly done" | "Dry run" | "Stopped" | "Cancelled" | "Not in the phrasebook" | "Failed";
-export type Outcome = { status: Status; line: string; undo?: () => void };
+/** `act`: something else worth doing with the result. */
+export type Outcome = { status: Status; line: string; undo?: () => void; act?: { label: string; done: string; run: () => void } };
 export type Entry = Outcome & { id: number; said: string; undone?: boolean };
 type State = {
   phase: "idle" | "typing" | "running" | "asking" | "answered";
@@ -107,6 +111,7 @@ export function undo(e?: Entry) {
 const OWN = Object.entries({
   window: /^((open |make )?(a |another |a new |new )?window|((открой|открыть|сделай) )?(ещ[её] )?(одно )?(новое )?окно)$/i,
   build: /^(build( me)? (a|the|this|your) (web ?)?site( for yourself| again)?|(собери|построй|сделай)( мне| себе)? (этот )?сайт( себе)?( заново| ещ[её] раз)?)$/i,
+  cut: /^((cut|make|punch)( me)? a hole( in (the|this) page)?|(вырежи|прорежь|сделай)( мне)? (дыру|дырку)( в странице)?)$/i,
   tidy: /^((tidy|clean)( it| this)? up|приберись|прибери(сь)? здесь|уберись|наведи порядок)$/i,
   race: /^((let.?s )?race( me| again)?|(давай )?наперегонки|гонка|реванш)$/i,
   hello: /^(hi|hello|hey|привет|здравствуй(те)?)[!.]?$/i,
@@ -242,6 +247,12 @@ async function turn(to: "ru" | "en"): Promise<Outcome> {
 }
 const mineCan: Record<string, (s: AbortSignal) => Promise<Outcome>> = {
   tidy,
+  async cut() {
+    hideDesk();
+    if ([...document.querySelectorAll("[data-land]")].some((l) => { const r = l.getBoundingClientRect(); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > innerHeight * 0.3; })) await reveal("say");
+    await bite(...whiteSpot());
+    return done("");
+  },
   race: runRace,
   ru: () => turn("ru"),
   en: () => turn("en"),
@@ -310,6 +321,20 @@ function scroll(to: number, line: string): Outcome {
   scrollTo(to);
   return done(line, () => scrollTo(y));
 }
+/** Somewhere on the screen with nothing on it. */
+function whiteSpot(): [number, number] {
+  let best: [number, number] = [innerWidth / 2, innerHeight / 2];
+  let most = -1;
+  const { x: cx, y: cy, size } = brain.rest;
+  const own = { left: cx - size / 2, right: cx + size / 2, top: cy - size / 2, bottom: cy + size / 2, width: size };
+  const taken = [...document.querySelectorAll("main [data-placed],[data-land],.pill,.zip,.bar .get")].map((el) => el.getBoundingClientRect() as { left: number; right: number; top: number; bottom: number; width: number }).concat(own).filter((r) => r.width && r.bottom > 0 && r.top < innerHeight);
+  for (let j = 3; j < 9; j++) for (let i = 2; i < 11; i++) {
+    const [x, y] = [(innerWidth * i) / 12, (innerHeight * j) / 10];
+    const far = Math.min((innerWidth - x) * 1.2, x * 1.2, innerHeight - y, ...taken.map((r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))));
+    if (far > most) { most = far; best = [x, y]; }
+  }
+  return best;
+}
 const bottom = () => document.documentElement.scrollHeight - innerHeight;
 
 async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome> {
@@ -320,6 +345,8 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     if (!(await ask(t().sure(plan(m)), s))) return { status: s.aborted ? "Stopped" : "Cancelled", line: t().nothing };
     return { status: "Dry run", line: t().dry(plan(m)) };
   }
+  // On the bare desktop there are no tabs and no text.
+  if (/^(br|fs|keys)\./.test(id)) hideDesk();
   switch (id) {
     case "vol.set": return volume(num(b, "n"), s);
     case "vol.set_fraction": return volume(num(b, "level", 50), s);
@@ -375,6 +402,9 @@ async function perform(m: Match, text: string, s: AbortSignal): Promise<Outcome>
     case "timer.start_labeled": return startTimer(num(b, "d"), b.text?.value ?? "");
     case "timer.cancel": { const had = agent.get().timer; clearTimeout(timer); agent.set({ timer: null }); return done(had ? t().timerOff : t().noTimer); }
     case "timer.status": { const on = agent.get().timer; return done(on ? t().left(duration(Math.max(1, Math.round((on.end - Date.now()) / 1000)))) : t().noTimer); }
+
+    case "keys.type": return (await dictate(b.text?.value ?? "", s)) ?? { status: "Dry run", line: t().dry(plan(m)) };
+    case "app.show_desktop": case "app.hide_others": return showDesk();
 
     case "keys.scroll_down": return scroll(Math.min(bottom(), scrollY + innerHeight * 0.85), t().down);
     case "keys.scroll_up": return scroll(Math.max(0, scrollY - innerHeight * 0.85), t().up);

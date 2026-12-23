@@ -4,7 +4,9 @@
 
 A white page. A capsule drops in and types "Build a site for yourself". A fluffy cursor climbs out of its button and builds the site in front of you: it drags the wallpaper open like a selection, places the letters, draws the toys. Then it is your turn.
 
-**One screen, one thing.** Each screen holds one plush object, one action and a lot of white. If a second object wants in, it gets its own screen or it goes.
+**60/40.** At least 60% of every screen is empty. What is left holds one sentence, one plush object and one action. If a second object wants in, it gets its own screen or it goes.
+
+**The white is paper.** The empty part is not a pause between toys, it is a toy: you can cut it, bite holes in it, draw on it and sweep everything off it. That is how the page gets more to do and less to look at.
 
 ## Three materials
 
@@ -26,10 +28,15 @@ Everything else is a plain line of text straight on the page, two sentences at m
 6. **The type makes room for it.** Headlines are set again every frame around the cursor's outline.
 
 7. **The page is a jacket.** A zipper with a pom-pom hangs from the top edge. Pull it down and the page opens like a coat, with the same page in the other language underneath. Let go in the first third and it closes again. Press it, or say "по-русски", and the cursor pulls it for you.
-8. **It races you.** "Race me": 21 tabs, two cursors, both closing them at once. It slows down when it is ahead and hurries when it is behind, so a quick hand wins by one or two.
+8. **It races you.** "Race me": nine tabs become 21, two cursors, both closing them at once. It slows down when it is ahead and hurries when it is behind, so a quick hand wins by one or two.
 9. **The wallpaper is alive.** See below.
 
-2 to 5 are never explained on the page beyond the words on their buttons. 4 and 5 are not mentioned at all.
+10. **You can cut the page.** Draw a loop anywhere on the white and the piece falls out, with whatever was stuck to it. The live wallpaper is behind the hole, and you can plant flowers through it. Press the white once and the cursor flies over and bites out its own shape. "Tidy up" patches everything (`src/paper/holes.ts`).
+11. **Show desktop.** The page slides off its own edges and leaves the wallpaper. Scroll and it comes back (`src/paper/desk.ts`).
+12. **The headline is yours.** Click it and type over it, or say "type hello" and the cursor writes it. "Copy link" gives an address whose page is built with your words. They are kept after the `#`, so no server sees them (`src/type/headline.ts`).
+13. **The install is a rehearsal.** The icon goes into the folder, "Open Anyway" gets pressed, ⌥ Space opens the capsule. After that you have installed it once already.
+
+2 to 5 and 10 are never explained on the page beyond the words on their buttons and in the capsule. 4 and 5 are not mentioned at all.
 
 ## Two languages
 
@@ -85,18 +92,19 @@ Toys are flat shapes in `scripts/plush/toys.js`, inflated and grown with fur by 
 
 ## Screens
 
-Each one opens with a single big sentence about what the app does for you. Read only those and you know the product.
+Each one opens with a single big sentence about what the app does for you. Read only those and you know the product. The last column is how much of a 1440 × 900 window is taken by anything at all.
 
-| Screen | Sentence | On it |
-|---|---|---|
-| Top | OpenSky is a Mac app. Say what you want and the fluffy one does it. The other one stays yours. | headline and cursor |
-| Say | Press ⌥ Space and say it however you like. | one toy, one capsule, an arrow for the next |
-| Tabs | It does the chore. You keep working. | a heap of tabs you can keep clicking while it clears them, or race it for |
-| Yours | The other cursor stays yours. Draw it. | an outline |
-| Out | It works in your other apps too. | a plush window with the cursor in it. Desktop only |
-| Stop | It asks before it deletes anything. And you can stop it halfway. | the sentence it eats, a very large button |
-| Home | Your voice, keys and passwords stay home | a house, a cloud, a wire you can cut |
-| Get | Get the other one | the button and three steps |
+| Screen | Sentence | On it | Taken |
+|---|---|---|---|
+| Top | OpenSky is a Mac app. Say what you want and the fluffy one does it. | headline you can rewrite, cursor | 33% |
+| Say | 17,334,314 ways to ask. No AI needed. | one toy, one capsule, an arrow for the next | 33% |
+| Tabs | It does the chore. You keep working. | nine tabs you can keep clicking while it clears them, or race it for | 28% |
+| Yours | The other cursor stays yours. Draw it. | an outline | 22% |
+| Out | It works in your other apps too. | a plush window with the cursor in it. Desktop only | 32% |
+| Stop | It asks before it deletes. You can stop it halfway. | the sentence it eats, a very large button | 35% |
+| Home | Your voice, keys and passwords stay home. | a house and a switch. The cloud comes when you switch it off, and is thrown out when you switch it on | 28% |
+| Get | Get the other one | the button | 35% |
+| Install | Drag it to Applications. | one step at a time, done by hand | 23% |
 
 ## What it may cost
 
@@ -119,5 +127,6 @@ No 3D library, no animation library, no scroll library. The browser scrolls; the
 - [x] no WebGL: the app icon stands in, drawings become felt, the zipper opens by itself
 - [x] no WebGL: the wallpaper is flat colour
 - [x] reduced motion: the language changes at once, the wallpaper stands still
-- [x] touch: press "draw" first, so a finger on the page scrolls until you ask it not to
+- [x] touch: a finger scrolls. A tap on the white bites a hole, and drawing needs "draw" pressed first
+- [x] holes: seven at most, then the oldest is patched. Another window width patches them all
 - [x] 390 px without sideways scroll, `:focus-visible`, `prefers-reduced-motion`

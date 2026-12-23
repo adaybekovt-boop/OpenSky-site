@@ -4,20 +4,28 @@ import { brain } from "@/creature/brain";
 import { loudness } from "@/lib/world";
 import { advance, CAP, clampD, EDGE, rowWidth, solve } from "./fit";
 
-type Letter = { el: HTMLElement; ch: string; x: number; d: number; s: number; shown: string; at: string };
+type Letter = { el: HTMLElement; ch: string; x: number; d: number; s: number; shown: string; at: string; size: number; fresh: boolean };
 type Row = { letters: Letter[]; chars: string[]; size: number; top: number; split: number };
-export type Head = { root: HTMLElement; rows: Row[]; width: number; fresh: boolean; pad: number; minSide: number };
+export type Head = { root: HTMLElement; rows: Row[]; width: number; /** How much of it the rows fill: short words do not need all of it. */ room: number; caret: HTMLElement | null; fresh: boolean; sized?: boolean; pad: number; minSide: number };
 
 const GAP = 0.15; // of cap height, between rows
 const heads = new Set<Head>();
+const WIDEST = 132;
+/** A letter that stays when the words change goes on from where it is. */
+const known = new WeakMap<HTMLElement, Letter>();
 let wght = 100;
 
 export function mountHead(root: HTMLElement, opt: { height: () => number; narrowest: number; minSide: number }): () => void {
   const rows = [...root.querySelectorAll<HTMLElement>("[data-row]")];
   const head: Head = {
-    root, width: 0, fresh: true, pad: 0, minSide: opt.minSide,
+    root, width: 0, room: 0, fresh: !known.has(root.querySelector("[data-ch]")!), pad: 0, minSide: opt.minSide, caret: root.querySelector("[data-caret]"),
     rows: rows.map((r) => {
-      const letters = [...r.querySelectorAll<HTMLElement>("[data-ch]")].map((el) => ({ el, ch: el.dataset.ch!, x: 0, d: 100, s: 1, shown: "", at: "" }));
+      const letters = [...r.querySelectorAll<HTMLElement>("[data-ch]")].map((el) => {
+        const l: Letter = known.get(el) ?? { el, ch: "", x: 0, d: 100, s: 1, shown: "", at: "", size: 0, fresh: true };
+        l.ch = el.dataset.ch!;
+        known.set(el, l);
+        return l;
+      });
       return { letters, chars: letters.map((l) => l.ch), size: 0, top: 0, split: -1 };
     }),
   };
@@ -27,24 +35,28 @@ export function mountHead(root: HTMLElement, opt: { height: () => number; narrow
     head.width = width;
     const height = (d: number) => head.rows.reduce((h, r) => h + (width / rowWidth(r.chars, 900, d)) * CAP * (1 + GAP), 0);
     let lo = opt.narrowest;
-    let hi = 144;
+    let hi = WIDEST;
     const want = opt.height();
     for (let k = 0; k < 12; k++) {
       const mid = (lo + hi) / 2;
       if (height(mid) > want) lo = mid;
       else hi = mid;
     }
+    // As wide as the letters go and still too tall: then the rows stop short of the edge.
+    const k = Math.min(1, want / height(hi));
+    head.room = width * k;
     let y = 0;
     head.rows.forEach((r, i) => {
-      r.size = width / rowWidth(r.chars, 900, hi);
+      r.size = head.room / rowWidth(r.chars, 900, hi);
       r.top = y;
       y += r.size * CAP * (i === head.rows.length - 1 ? 1 : 1 + GAP);
-      for (const l of r.letters) l.el.style.fontSize = `${r.size}px`;
+      for (const l of r.letters) if (l.size !== r.size) l.el.style.fontSize = `${(l.size = r.size)}px`;
     });
     root.style.height = `${y}px`;
     root.dataset.set = "true";
     head.pad = Math.min(26, width * 0.018);
-    head.fresh = true;
+    if (head.sized) head.fresh = true;
+    head.sized = true;
   };
   size();
   const ro = new ResizeObserver(size);
@@ -82,7 +94,7 @@ export function tickHeads(dt: number) {
 }
 
 function setRow(h: Head, r: Row, box: DOMRect, k: number) {
-  const W = h.width;
+  const W = h.room;
   const n = r.letters.length;
   const top = box.top + r.top;
   const span = brain.span(top - 4, top + r.size * CAP + 4);
@@ -116,6 +128,11 @@ function setRow(h: Head, r: Row, box: DOMRect, k: number) {
   r.split = split;
   place(r, 0, split, 0, left, right || left < W ? 1 : 0, k);
   place(r, split, n, W - right, right, -1, k);
+  if (h.caret && r === h.rows[h.rows.length - 1]) {
+    const l = r.letters[n - 1];
+    h.caret.style.transform = `translate(${(l.x + advance(l.ch, wght, l.d) * l.s * r.size).toFixed(1)}px, ${r.top.toFixed(1)}px)`;
+    h.caret.style.height = `${(r.size * CAP).toFixed(1)}px`;
+  }
 }
 
 /** Sets letters [a, b) into a box. `side` says where the animal is: 1 on the right, -1 on the left, 0 nowhere. */
@@ -136,9 +153,11 @@ function place(r: Row, a: number, b: number, x0: number, width: number, side: nu
   for (let i = 0; i < n; i++) {
     const l = r.letters[a + i];
     const di = clampD(press ? d * press[i] : d);
-    l.x += (x - l.x) * k;
-    l.d += (di - l.d) * k;
-    l.s += (squeeze - l.s) * k;
+    const e = l.fresh ? 1 : k;
+    l.fresh = false;
+    l.x += (x - l.x) * e;
+    l.d += (di - l.d) * e;
+    l.s += (squeeze - l.s) * e;
     x += advance(chars[i], wght, di) * r.size * squeeze + extra;
     const step = Math.round(l.d / 4) * 4;
     const heavy = Math.round(wght / 20) * 20;

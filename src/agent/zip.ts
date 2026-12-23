@@ -36,19 +36,23 @@ function copy(): HTMLElement {
   layer.className = "ghost";
   layer.inert = true;
   layer.setAttribute("aria-hidden", "true");
-  for (const el of document.querySelectorAll<HTMLElement>("main > section, .bar, .shot")) {
+  for (const el of document.querySelectorAll<HTMLElement>(".holes, main > section, .bar, .shot")) {
     const r = el.getBoundingClientRect();
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
+    if (!el.matches(".holes") && (!r.width || r.bottom < 0 || r.top > innerHeight)) continue;
     const c = el.cloneNode(true) as HTMLElement;
     const shot = el.classList.contains("shot");
-    c.style.cssText += shot ? `;top:${el.offsetTop - scrollY}px` : `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    if (el.classList.contains("holes")) c.style.cssText = `position:absolute;left:${-scrollX}px;top:${-scrollY}px`;
+    else     c.style.cssText += shot ? `;top:${el.offsetTop - scrollY}px` : `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
     for (const x of [c, ...c.querySelectorAll<HTMLElement>("*")]) {
       if (x.dataset?.build !== undefined && x.dataset.placed === undefined) x.style.visibility = "hidden";
       for (const a of ["id", "data-build", "data-queued", "data-tab", "data-perch", "data-toy", "data-loose-id"]) x.removeAttribute(a);
       if (x instanceof HTMLImageElement) { x.loading = "eager"; x.decoding = "sync"; }
     }
     const pics = el.querySelectorAll("canvas");
-    c.querySelectorAll("canvas").forEach((x, i) => { if (pics[i].dataset.up === undefined || !stage.view?.(x)) x.remove(); });
+    c.querySelectorAll("canvas").forEach((x, i) => {
+      if (pics[i].dataset.hole !== undefined) { if (pics[i].width) x.getContext("2d")?.drawImage(pics[i], 0, 0); }
+      else if (pics[i].dataset.up === undefined || !stage.view?.(x)) x.remove();
+    });
     layer.append(c);
   }
   return layer;

@@ -1,10 +1,12 @@
 "use client";
-// Draw on the empty sky: the fluffy cursor stuffs your drawing, gives it eyes, and it becomes your own pointer.
+// Draw on the wallpaper, or on the screen set aside for it: the fluffy cursor stuffs your drawing, gives it eyes, and it becomes your own pointer.
 import { agent, report } from "@/agent/agent";
 import { borrow, site, wait } from "@/build/builder";
 import { brain } from "@/creature/brain";
 import { t } from "@/lib/lang";
 import { play } from "@/lib/sound";
+import { desk } from "@/paper/desk";
+import { through } from "@/paper/holes";
 import { shapeOf, STROKE, type P } from "./shape";
 import { drawn } from "./store";
 
@@ -18,13 +20,17 @@ let fur: Promise<Plush> | null = null;
 // @ts-expect-error a plain script: it leaves `plush` on window
 export const warm = () => (fur ??= import("@/plush/fur.js").then(() => (window as unknown as { plush: Plush }).plush));
 
-const NOT_SKY = "a,button,input,label,p,h2,footer,[data-loose],.pill,.hud";
-/** Whether a press here starts a drawing. A finger scrolls, so it draws only after "draw" was pressed, on the sky set aside for it. */
-export function canDraw(e: PointerEvent): boolean {
+const TAKEN = "a,button,input,label,p,h1,h2,[data-loose],[data-tab],.pill,.hud,.zip,.shot";
+/** What a line that starts here would be. White is paper and gets cut; on the wallpaper and on the screen set aside for it, it is
+ * a drawing. A finger scrolls, so it draws only after "draw" was pressed, and on paper it only taps. */
+export function tool(e: PointerEvent): "pencil" | "scissors" | null {
   const el = e.target as Element;
-  if (e.button || sewing || !el.closest || site.get().phase !== "live" || agent.get().phase === "running" || agent.get().phase === "asking") return false;
-  if (e.pointerType === "touch") return drawn.get().armed && !!el.closest(".pad");
-  return !el.closest(NOT_SKY) && !brain.hit(e.clientX, e.clientY);
+  if (e.button || sewing || !el.closest || site.get().phase !== "live" || agent.get().phase === "running" || agent.get().phase === "asking") return null;
+  if (el.closest(TAKEN) || brain.hit(e.clientX, e.clientY) || desk.get().on || through(e.clientX, e.clientY)) return null;
+  const touch = e.pointerType === "touch";
+  if (el.closest(".yours")) return touch && !(drawn.get().armed && el.closest(".pad")) ? null : "pencil";
+  const land = [...document.querySelectorAll("[data-land]")].some((l) => { const r = l.getBoundingClientRect(); return e.clientY > r.top && e.clientY < r.bottom; });
+  return land ? (touch ? null : "pencil") : "scissors";
 }
 
 export async function sew(line: P[]) {

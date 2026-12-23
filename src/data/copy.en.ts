@@ -20,11 +20,11 @@ export const en = {
   number: (v: string) => v,
   span: (h: number, m: number, s: number) => [h && `${h} h`, m && `${m} min`, s && `${s} s`].filter(Boolean).join(" "),
 
-  hero: { wide: ["YOUR MAC HAS", "TWO CURSORS"], tall: ["YOUR MAC", "HAS TWO", "CURSORS"], what: "OpenSky is a Mac app. Say what you want and the fluffy one does it. The other one stays yours." },
+  hero: { wide: ["YOUR MAC HAS", "TWO CURSORS"], tall: ["YOUR MAC", "HAS TWO", "CURSORS"], what: "OpenSky is a Mac app. Say what you want and the fluffy one does it." },
+  write: { field: "Write your own headline", copy: "Copy link", copied: "Copied" },
   download: "Download for Mac",
   say: {
-    tell: "Press ⌥ Space and say it however you like.",
-    ways: (n: number) => `${n.toLocaleString("en-US")} ways to ask. No AI model needed.`,
+    ways: (n: number) => `${n.toLocaleString("en-US")} ways to ask. No AI needed.`,
     next: "Another thing to say",
     things: {
       speaker: [["louder"], ["плохо слышно", "can barely hear it"], ["I can’t hear anything"], ["громче", "louder"], ["turn it up"]],
@@ -39,15 +39,16 @@ export const en = {
   tabs: { tell: "It does the chore. You keep working.", close: "close all tabs", reopen: "reopen closed tab", race: "race me", again: "race again", group: (n: number) => `${n} browser tabs`, you: "you", it: "it" },
   yours: { tell: "The other cursor stays yours. Draw it.", draw: "draw", finger: "now use your finger", said: "a cursor for you", done: "That one is yours." },
   out: { tell: "It works in your other apps too.", cap: "open a window" },
-  stop: { title: "How to stop it", text: "It asks before it deletes anything. And you can stop it halfway.", cap: "delete selected", button: "Stop" },
-  home: { line: "Your voice, keys and passwords", wide: ["STAY HOME"], tall: ["STAY", "HOME"], cloud: "your AI model, if you add one", local: "Only on this Mac", sent: ["your command", "recent messages", "app names", "the window, if you ask about it"] },
+  stop: { title: "How to stop it", text: "It asks before it deletes. You can stop it halfway.", cap: "delete selected", button: "Stop" },
+  home: { tell: "Your voice, keys and passwords stay home.", cloud: "your AI model, if you add one", local: "Only on this Mac", sent: ["your command", "recent messages", "app names", "the window, if you ask about it"] },
   get: {
     wide: ["GET THE", "OTHER ONE"],
-    beta: "0.0.2 beta, 16 MB. macOS 14 or later, Apple Silicon. It understands English, but its menus are in Russian and it still calls itself SkyDrive.",
+    beta: "0.0.2 beta, 16 MB, not checked by Apple yet. macOS 14 or later, Apple Silicon. Its menus are in Russian and it still calls itself SkyDrive.",
     copy: "copy the link for your Mac", copied: "link copied",
+    install: "How to install it", next: "Next step", icon: "OpenSky, put it in Applications",
     drag: "Drag it to Applications.",
     blocked: "“SkyDrive” was blocked to protect your Mac.", anyway: "Open Anyway",
-    allow: "macOS stops it once, because Apple hasn’t checked the beta. Allow it in System Settings, Privacy & Security.",
+    allow: "macOS stops it once. Allow it in Privacy & Security.",
     press: "Press ⌥ Space and type “volume 30”.",
     option: "Option", space: "Space, opens the command field",
     again: "build this site again", mute: "Sound is on", muted: "Sound is off", source: "Source code", releases: "All releases",
@@ -58,7 +59,7 @@ export const en = {
 
   pill: {
     field: "Command", hint: "Tell it what to do", tries: (s: string) => `Try “${s}”`, go: "Do it", goGhost: (s: string) => `Try: ${s}`, stop: "Stop", confirm: "Confirm",
-    ideas: ["louder", "dark mode", "race me", "take a screenshot", "close duplicate tabs"],
+    ideas: ["type hello", "dark mode", "cut a hole", "show desktop", "race me"],
     undo: "Undo", undone: "Undone", tidy: "tidy up",
   },
   status: { Done: "Done", "Not verified": "Not verified", "Draft ready": "Draft ready", "Partly done": "Partly done", "Dry run": "Dry run", Stopped: "Stopped", Cancelled: "Cancelled", "Not in the phrasebook": "Not in the phrasebook", Failed: "Failed" },

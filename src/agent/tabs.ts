@@ -35,7 +35,10 @@ web|How many tabs is too many|Сколько вкладок — это слиш�
 export const ALL: Tab[] = LIST.trim().split("\n").map((l, id) => { const [site, title, ru] = l.split("|"); return { id, site, title, ru }; });
 export const START = ALL.findIndex((t) => t.title === "OpenSky");
 
-export const tabs = createStore<{ open: Tab[]; active: number }>({ open: ALL, active: START });
+/** What is open when you come. The race opens the rest. */
+export const FEW = ALL.slice(0, 9);
+
+export const tabs = createStore<{ open: Tab[]; active: number }>({ open: FEW, active: START });
 const history: Tab[][] = [];
 let nextId = ALL.length;
 
@@ -51,8 +54,8 @@ export function toss(id: number, n: number): boolean {
   return true;
 }
 
-/** Flicks a tab off the page: a copy flies, the real one is gone at once. */
-function flick(el: HTMLElement, n: number) {
+/** Flicks something off the page: a copy flies, the real one is gone at once. */
+export function flick(el: HTMLElement, n: number) {
   const r = el.getBoundingClientRect();
   if (r.bottom < 0 || r.top > innerHeight) return;
   const ghost = el.cloneNode(true) as HTMLElement;

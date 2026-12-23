@@ -6,7 +6,7 @@ import { Doodle } from "./Sticker";
 
 /** The second cursor of the headline is the visitor's own. */
 export function Yours() {
-  const used = useStore(drawn, (s) => !!s.toy || s.line.length > 1);
+  const used = useStore(drawn, (s) => !!s.toy || (s.line.length > 1 && !s.scissors));
   const armed = useStore(drawn, (s) => s.armed);
   const t = useT();
   return (
